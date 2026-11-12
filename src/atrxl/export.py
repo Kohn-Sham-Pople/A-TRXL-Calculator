@@ -32,7 +32,7 @@ def calculate(pair,q,e_near,e_far,source="XrayDB",mode="Default"):
     if source.endswith("_Br_swap") and "Br" not in parse_pair(pair): warnings.append("Br-only source swap does not change a non-Br pair.")
     if any(atom not in ("Br","C","O","H") for atom in parse_pair(pair)): warnings.append("Expanded species: source-level numerical validation only; not Phase 1 research validation.")
     warnings.append("Neutral-atom near-edge predictions do not model chemical-state spectra or experimental uncertainty.")
-    metadata={"calculation_id":uid,"calculator_version":"1.1.0","timestamp_utc":datetime.now(timezone.utc).isoformat(),"pair":list(parse_pair(pair)),"q_Ainv":q.tolist(),"energy_near_keV":np.asarray(e_near).tolist(),"energy_far_keV":np.asarray(e_far).tolist(),"mode":mode,"source":source_metadata(source,parse_pair(pair)),"energy_domain":pair_domain(pair,source),"calculation_mode":"ΔW","xraydb_version":xraydb.__version__,"database_version":xraydb.get_xraydb().get_version(),"Br_K_edge_eV":xraydb.xray_edge("Br","K").energy,"units":{"f":"electrons","W":"electrons²","q":"Å⁻¹","energy":"keV"},"warnings":warnings,"convention":"near-minus-far; one unordered pair; no multiplicity or geometry"}
+    metadata={"calculation_id":uid,"calculator_version":"2.0.0","timestamp_utc":datetime.now(timezone.utc).isoformat(),"pair":list(parse_pair(pair)),"q_Ainv":q.tolist(),"energy_near_keV":np.asarray(e_near).tolist(),"energy_far_keV":np.asarray(e_far).tolist(),"mode":mode,"source":source_metadata(source,parse_pair(pair)),"energy_domain":pair_domain(pair,source),"calculation_mode":"ΔW","xraydb_version":xraydb.__version__,"database_version":xraydb.get_xraydb().get_version(),"Br_K_edge_eV":xraydb.xray_edge("Br","K").energy,"units":{"f":"electrons","W":"electrons²","q":"Å⁻¹","energy":"keV"},"warnings":warnings,"convention":"near-minus-far; one unordered pair; no multiplicity or geometry"}
     return frame,metadata
 
 def csv_bytes(frame):
@@ -56,7 +56,7 @@ def calculate_w(pair,q,energy,source='XrayDB',mode='Default'):
     if any(atom not in ('Br','C','O','H') for atom in parse_pair(pair)):
         warnings.append('Expanded species: source-level numerical validation only; not Phase 1 research validation.')
     warnings.append('Neutral-atom coefficients; near-edge chemical-state and experimental validity are not established.')
-    meta={'calculation_id':uid,'calculator_version':'1.1.0','timestamp_utc':datetime.now(timezone.utc).isoformat(),
+    meta={'calculation_id':uid,'calculator_version':'2.0.0','timestamp_utc':datetime.now(timezone.utc).isoformat(),
           'pair':list(parse_pair(pair)),'q_Ainv':q.tolist(),'energy_keV':e.tolist(),'calculation_mode':'W','mode':mode,
           'source':source_metadata(source,parse_pair(pair)),'energy_domain':pair_domain(pair,source),
           'xraydb_version':xraydb.__version__,'database_version':xraydb.get_xraydb().get_version(),

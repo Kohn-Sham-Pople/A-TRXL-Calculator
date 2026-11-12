@@ -1,0 +1,1162 @@
+{
+  "curves_compared": 144,
+  "q_values_compared": 42048,
+  "max_absolute_residual_e2": 0.0,
+  "max_nonnull_L2_relative": 0.0,
+  "near_zero_curves": 63,
+  "nonnull_curves": 81,
+  "cases": [
+    {
+      "scenario": "realistic_native",
+      "source": "XrayDB_primary",
+      "state": "A_VAR_CC_STRETCH_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "XrayDB_primary",
+      "state": "A_VAR_CC_STRETCH_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "Henke_Br_swap",
+      "state": "A_VAR_CC_STRETCH_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "Henke_Br_swap",
+      "state": "A_VAR_CC_STRETCH_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "NIST_Br_swap",
+      "state": "A_VAR_CC_STRETCH_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "NIST_Br_swap",
+      "state": "A_VAR_CC_STRETCH_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "XrayDB_primary",
+      "state": "A_VAR_RIGID_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "XrayDB_primary",
+      "state": "A_VAR_RIGID_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "Henke_Br_swap",
+      "state": "A_VAR_RIGID_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "Henke_Br_swap",
+      "state": "A_VAR_RIGID_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "NIST_Br_swap",
+      "state": "A_VAR_RIGID_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "NIST_Br_swap",
+      "state": "A_VAR_RIGID_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "XrayDB_primary",
+      "state": "B_VAR_BrBr_STRETCH_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "XrayDB_primary",
+      "state": "B_VAR_BrBr_STRETCH_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "Henke_Br_swap",
+      "state": "B_VAR_BrBr_STRETCH_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "Henke_Br_swap",
+      "state": "B_VAR_BrBr_STRETCH_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "NIST_Br_swap",
+      "state": "B_VAR_BrBr_STRETCH_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "NIST_Br_swap",
+      "state": "B_VAR_BrBr_STRETCH_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "XrayDB_primary",
+      "state": "B_VAR_RIGID_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "XrayDB_primary",
+      "state": "B_VAR_RIGID_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "Henke_Br_swap",
+      "state": "B_VAR_RIGID_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "Henke_Br_swap",
+      "state": "B_VAR_RIGID_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "NIST_Br_swap",
+      "state": "B_VAR_RIGID_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "NIST_Br_swap",
+      "state": "B_VAR_RIGID_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "XrayDB_primary",
+      "state": "C_VAR_BrBr_SEPARATION_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "XrayDB_primary",
+      "state": "C_VAR_BrBr_SEPARATION_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "Henke_Br_swap",
+      "state": "C_VAR_BrBr_SEPARATION_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "Henke_Br_swap",
+      "state": "C_VAR_BrBr_SEPARATION_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "NIST_Br_swap",
+      "state": "C_VAR_BrBr_SEPARATION_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "NIST_Br_swap",
+      "state": "C_VAR_BrBr_SEPARATION_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "XrayDB_primary",
+      "state": "C_VAR_BrC_LOCAL_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "XrayDB_primary",
+      "state": "C_VAR_BrC_LOCAL_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "Henke_Br_swap",
+      "state": "C_VAR_BrC_LOCAL_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "Henke_Br_swap",
+      "state": "C_VAR_BrC_LOCAL_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "NIST_Br_swap",
+      "state": "C_VAR_BrC_LOCAL_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "NIST_Br_swap",
+      "state": "C_VAR_BrC_LOCAL_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "XrayDB_primary",
+      "state": "C_VAR_CC_STRETCH_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "XrayDB_primary",
+      "state": "C_VAR_CC_STRETCH_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "Henke_Br_swap",
+      "state": "C_VAR_CC_STRETCH_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "Henke_Br_swap",
+      "state": "C_VAR_CC_STRETCH_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "NIST_Br_swap",
+      "state": "C_VAR_CC_STRETCH_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "NIST_Br_swap",
+      "state": "C_VAR_CC_STRETCH_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "XrayDB_primary",
+      "state": "C_VAR_RIGID_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "XrayDB_primary",
+      "state": "C_VAR_RIGID_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "Henke_Br_swap",
+      "state": "C_VAR_RIGID_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "Henke_Br_swap",
+      "state": "C_VAR_RIGID_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "NIST_Br_swap",
+      "state": "C_VAR_RIGID_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "NIST_Br_swap",
+      "state": "C_VAR_RIGID_v1",
+      "contrast": 0,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "XrayDB_primary",
+      "state": "A_VAR_CC_STRETCH_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "XrayDB_primary",
+      "state": "A_VAR_CC_STRETCH_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "Henke_Br_swap",
+      "state": "A_VAR_CC_STRETCH_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "Henke_Br_swap",
+      "state": "A_VAR_CC_STRETCH_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "NIST_Br_swap",
+      "state": "A_VAR_CC_STRETCH_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "NIST_Br_swap",
+      "state": "A_VAR_CC_STRETCH_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "XrayDB_primary",
+      "state": "A_VAR_RIGID_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "XrayDB_primary",
+      "state": "A_VAR_RIGID_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "Henke_Br_swap",
+      "state": "A_VAR_RIGID_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "Henke_Br_swap",
+      "state": "A_VAR_RIGID_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "NIST_Br_swap",
+      "state": "A_VAR_RIGID_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "NIST_Br_swap",
+      "state": "A_VAR_RIGID_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "XrayDB_primary",
+      "state": "B_VAR_BrBr_STRETCH_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "XrayDB_primary",
+      "state": "B_VAR_BrBr_STRETCH_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "Henke_Br_swap",
+      "state": "B_VAR_BrBr_STRETCH_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "Henke_Br_swap",
+      "state": "B_VAR_BrBr_STRETCH_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "NIST_Br_swap",
+      "state": "B_VAR_BrBr_STRETCH_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "NIST_Br_swap",
+      "state": "B_VAR_BrBr_STRETCH_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "XrayDB_primary",
+      "state": "B_VAR_RIGID_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "XrayDB_primary",
+      "state": "B_VAR_RIGID_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "Henke_Br_swap",
+      "state": "B_VAR_RIGID_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "Henke_Br_swap",
+      "state": "B_VAR_RIGID_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "NIST_Br_swap",
+      "state": "B_VAR_RIGID_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "NIST_Br_swap",
+      "state": "B_VAR_RIGID_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "XrayDB_primary",
+      "state": "C_VAR_BrBr_SEPARATION_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "XrayDB_primary",
+      "state": "C_VAR_BrBr_SEPARATION_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "Henke_Br_swap",
+      "state": "C_VAR_BrBr_SEPARATION_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "Henke_Br_swap",
+      "state": "C_VAR_BrBr_SEPARATION_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "NIST_Br_swap",
+      "state": "C_VAR_BrBr_SEPARATION_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "NIST_Br_swap",
+      "state": "C_VAR_BrBr_SEPARATION_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "XrayDB_primary",
+      "state": "C_VAR_BrC_LOCAL_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "XrayDB_primary",
+      "state": "C_VAR_BrC_LOCAL_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "Henke_Br_swap",
+      "state": "C_VAR_BrC_LOCAL_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "Henke_Br_swap",
+      "state": "C_VAR_BrC_LOCAL_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "NIST_Br_swap",
+      "state": "C_VAR_BrC_LOCAL_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "NIST_Br_swap",
+      "state": "C_VAR_BrC_LOCAL_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "XrayDB_primary",
+      "state": "C_VAR_CC_STRETCH_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "XrayDB_primary",
+      "state": "C_VAR_CC_STRETCH_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "Henke_Br_swap",
+      "state": "C_VAR_CC_STRETCH_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "Henke_Br_swap",
+      "state": "C_VAR_CC_STRETCH_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "NIST_Br_swap",
+      "state": "C_VAR_CC_STRETCH_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "NIST_Br_swap",
+      "state": "C_VAR_CC_STRETCH_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "XrayDB_primary",
+      "state": "C_VAR_RIGID_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "XrayDB_primary",
+      "state": "C_VAR_RIGID_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "Henke_Br_swap",
+      "state": "C_VAR_RIGID_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "Henke_Br_swap",
+      "state": "C_VAR_RIGID_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "NIST_Br_swap",
+      "state": "C_VAR_RIGID_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "NIST_Br_swap",
+      "state": "C_VAR_RIGID_v1",
+      "contrast": 1,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "XrayDB_primary",
+      "state": "A_VAR_CC_STRETCH_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "XrayDB_primary",
+      "state": "A_VAR_CC_STRETCH_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "Henke_Br_swap",
+      "state": "A_VAR_CC_STRETCH_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "Henke_Br_swap",
+      "state": "A_VAR_CC_STRETCH_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "NIST_Br_swap",
+      "state": "A_VAR_CC_STRETCH_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "NIST_Br_swap",
+      "state": "A_VAR_CC_STRETCH_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "XrayDB_primary",
+      "state": "A_VAR_RIGID_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "XrayDB_primary",
+      "state": "A_VAR_RIGID_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "Henke_Br_swap",
+      "state": "A_VAR_RIGID_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "Henke_Br_swap",
+      "state": "A_VAR_RIGID_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "NIST_Br_swap",
+      "state": "A_VAR_RIGID_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "NIST_Br_swap",
+      "state": "A_VAR_RIGID_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "XrayDB_primary",
+      "state": "B_VAR_BrBr_STRETCH_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "XrayDB_primary",
+      "state": "B_VAR_BrBr_STRETCH_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "Henke_Br_swap",
+      "state": "B_VAR_BrBr_STRETCH_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "Henke_Br_swap",
+      "state": "B_VAR_BrBr_STRETCH_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "NIST_Br_swap",
+      "state": "B_VAR_BrBr_STRETCH_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "NIST_Br_swap",
+      "state": "B_VAR_BrBr_STRETCH_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "XrayDB_primary",
+      "state": "B_VAR_RIGID_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "XrayDB_primary",
+      "state": "B_VAR_RIGID_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "Henke_Br_swap",
+      "state": "B_VAR_RIGID_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "Henke_Br_swap",
+      "state": "B_VAR_RIGID_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "NIST_Br_swap",
+      "state": "B_VAR_RIGID_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "NIST_Br_swap",
+      "state": "B_VAR_RIGID_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "XrayDB_primary",
+      "state": "C_VAR_BrBr_SEPARATION_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "XrayDB_primary",
+      "state": "C_VAR_BrBr_SEPARATION_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "Henke_Br_swap",
+      "state": "C_VAR_BrBr_SEPARATION_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "Henke_Br_swap",
+      "state": "C_VAR_BrBr_SEPARATION_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "NIST_Br_swap",
+      "state": "C_VAR_BrBr_SEPARATION_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "NIST_Br_swap",
+      "state": "C_VAR_BrBr_SEPARATION_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "XrayDB_primary",
+      "state": "C_VAR_BrC_LOCAL_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "XrayDB_primary",
+      "state": "C_VAR_BrC_LOCAL_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "Henke_Br_swap",
+      "state": "C_VAR_BrC_LOCAL_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "Henke_Br_swap",
+      "state": "C_VAR_BrC_LOCAL_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "NIST_Br_swap",
+      "state": "C_VAR_BrC_LOCAL_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "NIST_Br_swap",
+      "state": "C_VAR_BrC_LOCAL_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "XrayDB_primary",
+      "state": "C_VAR_CC_STRETCH_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "XrayDB_primary",
+      "state": "C_VAR_CC_STRETCH_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "Henke_Br_swap",
+      "state": "C_VAR_CC_STRETCH_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "Henke_Br_swap",
+      "state": "C_VAR_CC_STRETCH_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "NIST_Br_swap",
+      "state": "C_VAR_CC_STRETCH_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "NIST_Br_swap",
+      "state": "C_VAR_CC_STRETCH_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": 0.0
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "XrayDB_primary",
+      "state": "C_VAR_RIGID_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "XrayDB_primary",
+      "state": "C_VAR_RIGID_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "Henke_Br_swap",
+      "state": "C_VAR_RIGID_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "Henke_Br_swap",
+      "state": "C_VAR_RIGID_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "realistic_native",
+      "source": "NIST_Br_swap",
+      "state": "C_VAR_RIGID_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": null
+    },
+    {
+      "scenario": "ideal_fixed_nonBr",
+      "source": "NIST_Br_swap",
+      "state": "C_VAR_RIGID_v1",
+      "contrast": 2,
+      "max_abs": 0.0,
+      "relative": null
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "actual_converged_scan_endpoints": 225,
+  "q_Ainv": [
+    0.0,
+    0.2,
+    4.0,
+    6.0
+  ],
+  "array_shape": [
+    225,
+    4
+  ],
+  "frame_mapping_count": 225,
+  "q0_max_abs_D": 0.0,
+  "reference_self_difference_max": 0.0,
+  "finite": true
+}

@@ -10,20 +10,23 @@ from atrxl.sources import SOURCES,LEGACY_SOURCES,supported_elements,source_avail
 from atrxl.export import calculate,calculate_w,energy_scan,csv_bytes,json_bytes,results_json
 from atrxl.plotting import interactive,png
 
-st.set_page_config(page_title='A-TRXL Calculator v1.1',page_icon='⚛',layout='wide')
-st.title('A-TRXL Scattering Factor & Contrast Calculator v1.1')
+st.set_page_config(page_title='A-TRXL Calculator v2.0.0',page_icon='⚛',layout='wide')
+st.title('A-TRXL Calculator v2.0.0 — Debye Scattering & Double Difference')
 st.caption('Neutral atoms • Physical q (Å⁻¹) • Photon energy (keV) • Pair coefficients (electrons²)')
-page=st.sidebar.radio('Workspace',['Home','Calculator','Source Comparison','About / Scientific Notes'],index=1,key='page')
+page=st.sidebar.radio('Workspace',['Home','Calculator','Source Comparison','About / Scientific Notes','Debye Scattering & Double Difference'],index=1,key='page')
 LABELS={'XrayDB':'XrayDB/Chantler 4.5.8','Henke':'CXRO/Henke — both elements','NIST':'NIST/Chantler archived — both elements',
         'Henke_Br_swap':'Phase 1 legacy: Henke Br-only swap','NIST_Br_swap':'Phase 1 legacy: NIST Br-only swap'}
 
-if page=='Home':
+if page=='Debye Scattering & Double Difference':
+    from atrxl.molecular_app import render_workspace
+    render_workspace()
+elif page=='Home':
     st.header('Atomic pair weights and anomalous energy contrast')
     st.latex(r'f_a=f_{0,a}(q)+f_a^{\prime}(E)+if_a^{\prime\prime}(E),\quad W_{ab}=\mathrm{Re}(f_af_b^*),\quad \Delta W=W_{near}-W_{far}')
     st.write('Choose two independently supported neutral elements. W uses one photon energy. ΔW uses near-minus-far energies. Energy and q scans are independent and optional.')
     st.info('Primary Phase 1 benchmark: Br–Br, q=4 Å⁻¹, 13.45−12 keV, ΔW=−155.27584665917914 e².')
 elif page=='About / Scientific Notes':
-    st.warning('This calculator evaluates atomic pair-weight coefficients, not molecular scattering intensity, pump–probe double-difference signals, or experimental SNR.')
+    st.warning('The atomic workspaces evaluate pair-weight coefficients. The molecular workspace evaluates geometry-based coherent Debye intensity and noise-free four-intensity double differences; no experimental SNR is modeled.')
     st.write('Common f0: XrayDB/Waasmaier–Kirfel neutral-atom parameterization evaluated at physical q/(4π). Both selected atoms use the selected source anomalous factors. Henke/NIST full f1 is converted to f′ by subtracting each atomic Z. Imaginary terms and complex conjugation are retained; no Debye factor 2 or structural sinc kernel is included.')
     st.write('Default numerical input domain: q=0.2–6 Å⁻¹ (plus q=0 diagnostic), E=11.83–13.46 keV. Phase 1 research validation covers Br/C/O/H only. Expanded species have source-level tests, not Phase 1 physical validation. Near-edge neutral-atom predictions do not model chemical state or experimental uncertainty.')
     st.write('Full-source names Henke/NIST now mean both elements. Explicit Henke_Br_swap/NIST_Br_swap APIs preserve the historical Br-only comparisons. The Source Comparison workspace can select these labeled legacy channels.')

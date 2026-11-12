@@ -1,0 +1,318 @@
+[
+  {
+    "sample": "user/irc.out",
+    "sha256": "18beed908651ea67dea34f465cf797ad3ec234c8227b235e5a29d1706119ad81",
+    "bytes": 4589004,
+    "frames": 230,
+    "jobs": [
+      0
+    ],
+    "atom_counts": [
+      28
+    ],
+    "roles": {
+      "irc_intermediate": 138,
+      "irc_endpoint": 92
+    },
+    "convergence_status": {
+      "corrector_iteration": 138,
+      "irc_corrector_converged": 92
+    },
+    "verified_energy_frames": 137,
+    "missing_energy_frames": 93,
+    "scan_failed_points_zero_based": [],
+    "irc_directions": [
+      "reverse"
+    ],
+    "coordinate_units": "\u00c5",
+    "energy_units": [
+      "eV"
+    ]
+  },
+  {
+    "sample": "user/opt.out",
+    "sha256": "31a200e490957648e13b01e8f707d629dcff8afbd4f76e28676d11c02b9ea445",
+    "bytes": 1340009,
+    "frames": 31,
+    "jobs": [
+      0,
+      1
+    ],
+    "atom_counts": [
+      30
+    ],
+    "roles": {
+      "intermediate": 29,
+      "optimized_endpoint": 1,
+      "single_point": 1
+    },
+    "convergence_status": {
+      "intermediate": 29,
+      "converged": 1,
+      "unknown": 1
+    },
+    "verified_energy_frames": 31,
+    "missing_energy_frames": 0,
+    "scan_failed_points_zero_based": [],
+    "irc_directions": [],
+    "coordinate_units": "\u00c5",
+    "energy_units": [
+      "eV"
+    ]
+  },
+  {
+    "sample": "user/scan.out",
+    "sha256": "084cc7aadb9043247ec95d8312e76d6c6f71fa762f78c5f4e4bb233c05a1f2c4",
+    "bytes": 59160697,
+    "frames": 2128,
+    "jobs": [
+      0
+    ],
+    "atom_counts": [
+      28
+    ],
+    "roles": {
+      "scan_endpoint": 225,
+      "intermediate": 1900,
+      "scan_failed_endpoint": 3
+    },
+    "convergence_status": {
+      "converged": 225,
+      "intermediate": 1900,
+      "unconverged": 3
+    },
+    "verified_energy_frames": 2128,
+    "missing_energy_frames": 0,
+    "scan_failed_points_zero_based": [
+      93,
+      159,
+      203
+    ],
+    "irc_directions": [],
+    "coordinate_units": "\u00c5",
+    "energy_units": [
+      "eV"
+    ]
+  },
+  {
+    "sample": "public/1615.gjf",
+    "explicit_rejection": "Only Cartesian molecular specifications are supported, not Z-matrix or ONIOM"
+  },
+  {
+    "sample": "public/ansaBPFP2_acetylene_ircf_LQA.out",
+    "sha256": "ca71eddb3a95d93bcb0031da6cf1b41c0e86e85c86da51dc27f9f4f4b20e0592",
+    "bytes": 4304968,
+    "frames": 205,
+    "jobs": [
+      0
+    ],
+    "atom_counts": [
+      46
+    ],
+    "roles": {
+      "irc_intermediate": 103,
+      "irc_endpoint": 102
+    },
+    "convergence_status": {
+      "corrector_iteration": 103,
+      "irc_accepted_convergence_unknown": 102
+    },
+    "verified_energy_frames": 205,
+    "missing_energy_frames": 0,
+    "scan_failed_points_zero_based": [],
+    "irc_directions": [
+      "forward"
+    ],
+    "coordinate_units": "\u00c5",
+    "energy_units": [
+      "eV"
+    ]
+  },
+  {
+    "sample": "public/dvb_gopt_unconverged.log",
+    "sha256": "50d8a104a902c58e5b0de0710f3f46756768384ed46e23bc0ae1c0317e25eecf",
+    "bytes": 211279,
+    "frames": 5,
+    "jobs": [
+      0
+    ],
+    "atom_counts": [
+      20
+    ],
+    "roles": {
+      "intermediate": 5
+    },
+    "convergence_status": {
+      "intermediate": 4,
+      "unconverged": 1
+    },
+    "verified_energy_frames": 5,
+    "missing_energy_frames": 0,
+    "scan_failed_points_zero_based": [],
+    "irc_directions": [],
+    "coordinate_units": "\u00c5",
+    "energy_units": [
+      "eV"
+    ]
+  },
+  {
+    "sample": "public/dvb_scan_relaxed.gjf",
+    "sha256": "51e2669fb275297afc2a359c166c4b3d04a93cde450ba35effe7ee9588013797",
+    "bytes": 1096,
+    "frames": 1,
+    "jobs": [
+      0
+    ],
+    "atom_counts": [
+      20
+    ],
+    "roles": {
+      "Cartesian input": 1
+    },
+    "convergence_status": {
+      "unknown": 1
+    },
+    "verified_energy_frames": 0,
+    "missing_energy_frames": 1,
+    "scan_failed_points_zero_based": [],
+    "irc_directions": [],
+    "coordinate_units": "\u00c5",
+    "energy_units": []
+  },
+  {
+    "sample": "public/dvb_scan_revA.02.log",
+    "sha256": "b67b801e86c117cf1306c83941da833db883280e0ad52817160891af80393bdc",
+    "bytes": 2102697,
+    "frames": 63,
+    "jobs": [
+      0
+    ],
+    "atom_counts": [
+      20
+    ],
+    "roles": {
+      "scan_endpoint": 13,
+      "intermediate": 50
+    },
+    "convergence_status": {
+      "converged": 13,
+      "intermediate": 50
+    },
+    "verified_energy_frames": 63,
+    "missing_energy_frames": 0,
+    "scan_failed_points_zero_based": [],
+    "irc_directions": [],
+    "coordinate_units": "\u00c5",
+    "energy_units": [
+      "eV"
+    ]
+  },
+  {
+    "sample": "public/dvb_scan_unrelaxed.log",
+    "sha256": "95af1efdbc02acd40651d93c8653e909608503fde5308b2f42cfab3730c9426f",
+    "bytes": 324416,
+    "frames": 13,
+    "jobs": [
+      0
+    ],
+    "atom_counts": [
+      20
+    ],
+    "roles": {
+      "scan_endpoint": 13
+    },
+    "convergence_status": {
+      "unknown": 13
+    },
+    "verified_energy_frames": 13,
+    "missing_energy_frames": 0,
+    "scan_failed_points_zero_based": [],
+    "irc_directions": [],
+    "coordinate_units": "\u00c5",
+    "energy_units": [
+      "eV"
+    ]
+  },
+  {
+    "sample": "public/dvb_sp.out",
+    "sha256": "07dcfb589e50d75436a20662c609186c1a6233585ec37aa7268d9da902056f2a",
+    "bytes": 357550,
+    "frames": 1,
+    "jobs": [
+      0
+    ],
+    "atom_counts": [
+      20
+    ],
+    "roles": {
+      "single_point": 1
+    },
+    "convergence_status": {
+      "unknown": 1
+    },
+    "verified_energy_frames": 1,
+    "missing_energy_frames": 0,
+    "scan_failed_points_zero_based": [],
+    "irc_directions": [],
+    "coordinate_units": "\u00c5",
+    "energy_units": [
+      "eV"
+    ]
+  },
+  {
+    "sample": "public/stopiter_gaussian.out",
+    "sha256": "786158865ccca13bab49324bde7d24f1bb1053702446cad65faf6506da724dd3",
+    "bytes": 33774,
+    "frames": 1,
+    "jobs": [
+      0
+    ],
+    "atom_counts": [
+      20
+    ],
+    "roles": {
+      "intermediate": 1
+    },
+    "convergence_status": {
+      "intermediate": 1
+    },
+    "verified_energy_frames": 0,
+    "missing_energy_frames": 1,
+    "scan_failed_points_zero_based": [],
+    "irc_directions": [],
+    "coordinate_units": "\u00c5",
+    "energy_units": []
+  },
+  {
+    "sample": "public/water_mp2.com",
+    "explicit_rejection": "Only Cartesian molecular specifications are supported, not Z-matrix or ONIOM"
+  },
+  {
+    "sample": "public/water_neutral_nbo_opt.out",
+    "sha256": "6ee0d21ae36f5568b3a3ced501745f9a1c31787f56ccf7bea2911dd40d2d8cb6",
+    "bytes": 58390,
+    "frames": 4,
+    "jobs": [
+      0
+    ],
+    "atom_counts": [
+      3
+    ],
+    "roles": {
+      "intermediate": 3,
+      "optimized_endpoint": 1
+    },
+    "convergence_status": {
+      "intermediate": 3,
+      "converged": 1
+    },
+    "verified_energy_frames": 4,
+    "missing_energy_frames": 0,
+    "scan_failed_points_zero_based": [],
+    "irc_directions": [],
+    "coordinate_units": "\u00c5",
+    "energy_units": [
+      "eV"
+    ]
+  }
+]
