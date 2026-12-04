@@ -49,3 +49,9 @@ watchdog==7.1.0
 websockets==17.4
 xarray==2026.9.0
 xraydb==4.5.8
+
+cclib==1.8.1
+
+mpmath==1.4.1
+
+periodictable==2.1.0

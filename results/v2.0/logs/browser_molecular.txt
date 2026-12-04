@@ -1,0 +1,9 @@
+{
+  "browser": "156.0.8078.79",
+  "XYZ_upload_primary_D_q4_e2": 13.313907793843905,
+  "four_intensity_JSON_download": true,
+  "path_evolution": true,
+  "actual_irc_out_upload": true,
+  "actual_scan_out_upload": true,
+  "page_errors": []
+}

@@ -5,3 +5,6 @@ __pycache__/
 *.egg-info/
 build/
 dist/
+# Frozen/private external parser and Phase 2 data are not application assets.
+.testdata/
+phase2-frozen/

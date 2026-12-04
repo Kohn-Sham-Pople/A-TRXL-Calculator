@@ -1,173 +1,190 @@
-# A-TRXL Scattering Factor & Contrast Calculator v1.1
+# A-TRXL Calculator v2.0.1
 
-A local Streamlit scientific calculator with a standalone NumPy/XrayDB engine.
-Scope: atomic pair coefficients only. No Debye engine, molecular geometry, experimental
-intensity, pump–probe double difference, or SNR model is included.
+Calculator에서 Single-point W/ΔW, 독립적인 Efar/Enear 및 q Scan, 소스 비교를 실행합니다.
+Debye Scattering & Double Difference에서는 Gaussian molecular geometries를 사용해
+coherent Debye intensity와 noise-free four-intensity double difference를 계산합니다.
+두 워크스페이스의 산란 인자는 neutral independent atom 모델을 사용합니다.
 
-## Windows / Anaconda Prompt: 설치 및 실행
+## Windows / Anaconda Prompt 설치
 
-1. GitHub의 **atrxl-calculator-v1.1** 브랜치를 선택하고 Code → Download ZIP으로 내려받아
-   압축을 풀거나 해당 브랜치를 clone합니다. 기존 v1.0은 `atrxl-calculator-v1`에 보존되어 있습니다.
-2. Anaconda Prompt에서 `app.py`가 보이는 폴더로 이동합니다. Unicode/OneDrive 경로는 따옴표를 사용합니다.
-   ```bat
-   cd /d "C:\Users\사용자\OneDrive\연구\A-TRXL-Calculator"
-   conda create -n atrxl-v11 python=3.12 pip -y
-   conda activate atrxl-v11
-   python -m pip install -r requirements.txt
-   python -m pip install --no-deps -e .
-   python -m pip check
-   streamlit run app.py
-   ```
-3. 브라우저가 자동으로 열리지 않으면 Streamlit이 터미널에 표시한 Local URL을 열어주세요.
-   종료는 Ctrl+C입니다. 포트 충돌 시 `streamlit run app.py --server.port 8503`을 사용합니다.
-4. Tests:
-   ```bat
-   python -m pytest -q -ra
-   python scripts/audit_reference.py
-   ```
+GitHub의 `atrxl-calculator-v2.0.1` branch를 선택해 내려받거나 clone한 뒤,
+`app.py`가 있는 경로에서 실행합니다. 공백·Unicode·OneDrive 경로는 따옴표로 묶으세요.
 
-실제 실행 검증은 Linux / Python 3.12.14에서 수행했습니다. Windows/Python 3.14.6의 실제
-실행 검증을 주장하지 않습니다. 기존 고정 requirements의 Windows CPython 3.14 wheel 해석
-결과는 v1.0 로그에 보존되어 있지만 v1.1 Windows 실행과는 구분해야 합니다.
-XrayDB 4.5.8을 유지했고 runtime dependency는 v1.0과 같습니다.
-Source 원본 데이터가 프로젝트와 설치 wheel에 포함되므로 계산 중 인터넷 다운로드는 없습니다.
-
-## Four v1.1 improvements
-
-### 1. Dynamic Extended energy domains
-
-Extended를 선택하면 현재 source와 Element A/B에 대한 실제 energy-domain intersection을
-keV로 표시합니다. Source 또는 원소를 바꾸면 즉시 갱신됩니다. 계산은 Calculate를 눌러야 실행됩니다.
-
-최소/최대 값은 **전체 envelope**입니다. 그 사이에 absorption edges 또는 interpolation gaps가
-있으므로 펼침 영역의 `usable_bands_keV`, 원소별 domain, edge 및 금지 구간도 확인하세요.
-Native source의 scan bands는 설치 DB의 shell edges에서 분리합니다.
-확인한 공통 domain 밖의 에너지, 금지된 구간 보간 또는 edge를 건너는 scan/contrast는
-오류로 차단하며 extrapolation과 source fallback을 하지 않습니다.
-
-Native DB는 원소별 `chantler_energies()`의 실제 양끝을 사용하고,
-Henke/NIST는 locally validated raw tables의 양끝과 manifest의 금지 구간을 사용합니다.
-예를 들어 Fe/Au는 이번 데이터에서 native 0.00101–966.26674 keV,
-Henke 0.0293–30 keV, NIST archived 0.01069–432.9451 keV입니다.
-이 값은 구현에서 hard-code한 한계가 아니며 pair/source마다 다시 계산됩니다.
-
-### 2. W / ΔW are distinct calculations
-
-| Mode | Inputs | Main result | q scan | Energy scan |
-|---|---|---|---|---|
-| W | q, **E** | W(q,E) | W(q) at fixed E | W(E) at fixed q |
-| ΔW | q, **Efar/Enear** | Wfar, Wnear, ΔW | ΔW(q) | ΔW(Enear; fixed Efar) |
-
-W에서는 Efar/Enear 입력과 ΔW 계산·결과가 없습니다. W CSV/JSON에는 `W_e2`, `energy_keV`와
-단일 에너지의 factors만 들어 있습니다. ΔW에는 `W_far_e2`, `W_near_e2`, `delta_W_e2`,
-relative change 및 두 에너지의 factors가 포함됩니다. Relative denominator |Wfar|≤1e−12이면
-CSV 빈값 / JSON null입니다. PNG는 해당 mode의 동일 numerical arrays로 생성합니다.
-
-### 3. Three independent sections
-
-1. **Single-point Calculation**: Element A/B, source, domain mode, q, W/ΔW와 해당 에너지 입력.
-2. **Energy Scan**: checkbox와 energy min/max. 꺼져 있으면 입력이 비활성화되고 scan을 계산하지 않습니다.
-3. **q Scan**: checkbox와 qmin/qmax/step. Energy Scan과 독립적으로 동작합니다.
-
-두 scan은 기본 OFF입니다. Checkbox와 mode는 즉시 UI에 반영됩니다. 입력 변경 후 기존 결과는
-숨겨지고 Calculate 재실행 안내가 나옵니다. Calculate는 모든 활성화 입력을 검증한 뒤 결과와
-다운로드를 함께 표시하므로 오류가 나면 일부 성공 결과를 새 결과로 export하지 않습니다.
-q grid는 qmin+n·step≤qmax로 구성하며 qmax는 step에 맞는 경우에만 포함됩니다. 최대 10000 points.
-
-### 4. Full-element, source-specific anomalous factors
-
-이번 설치 데이터에서 세 source 모두 **H–U의 92 neutral species**를 지원합니다.
-지원 목록은 실제 neutral f0 및 factor rows/raw files를 확인하여 생성합니다.
-A/B는 독립 선택하며 same-element/different-element pair가 모두 가능합니다.
-손상·누락된 factor는 지원 목록에서 제외하고 사유를 표시합니다. 다른 source로 대체하지 않습니다.
-
-- **XrayDB/Chantler**: neutral Waasmaier f0 및 Chantler f1/f2 row의 실제 intersection.
-- **CXRO/Henke**: 공식 `sf.tar.gz`의 92개 original `.nff` tables.
-- **NIST/Chantler archived**: 공식 usnistgov/FFAST.jl의 pinned snapshot, 92개 `mac[Z].csv`와 `shelldata.csv`.
-  Live NIST FFAST backend의 최신 table이라고 주장하지 않습니다.
-- 모든 source의 f0는 공통 XrayDB/Waasmaier–Kirfel neutral model입니다.
-- Henke/NIST에서는 **선택한 두 원소 모두** 해당 source의 anomalous factors를 사용합니다.
-  full f1에서 각 원소의 Z를 빼서 f′로 변환하며, f2는 f″입니다.
-
-Provenance: `data/sources/full/manifest.json`에 table별 URL, version/commit, retrieval UTC,
-SHA-256, 실제 domain, excluded intervals, interpolation 및 common-f0 provenance가 있습니다.
-원본 표는 수정하지 않았고 동일 package copies는 `src/atrxl/data_sources/full/`에 포함됩니다.
-
-**Edge / interpolation policy**:
-
-- f1: piecewise linear in E, then subtract Z. Positive f2: log-log; zero–zero intervals: exact zero.
-- Henke −9999 undefined f1은 사용할 수 없습니다. Mg/Pt/Er 등의 상충 duplicate-energy rows는
-  모두 제외하고 그 빈 구간 보간을 막습니다. 원본 raw file은 보존합니다. Er의 역순 행은 안정 정렬합니다.
-- Henke narrow raw-knot edge brackets를 검출하고, native shell locator 주변에 bracket이 없으면
-  해당 enclosing interval을 보수적으로 금지합니다. 이 보조 locator의 출처도 metadata에 명시합니다.
-- NIST는 **동일 archive의 shelldata**에서 각 shell edge를 확인하여 enclosing interval 보간을 금지합니다.
-- Zero/positive f2 경계는 log-log가 정의되지 않으므로 금지합니다.
-- 보수적으로 금지한 넓은 bracket 안의 **정확한 유효 원본 knot**는 직접 읽을 수 있습니다.
-  그 사이를 건너는 scan/ΔW는 허용하지 않습니다. 상충 duplicate knot 자체는 사용할 수 없습니다.
-- Native source는 직접 XrayDB API를 호출합니다. Near-edge native spline 및 raw tabulation의
-  numerical prediction은 chemical-state 또는 experimental validity 검증을 의미하지 않습니다.
-
-## Scientific conventions / Phase 1 compatibility
-
-`f=f0(q)+f′(E)+i f″(E)`, `W=Re[f_a conj(f_b)]`, `ΔW=Wnear−Wfar`.
-외부 q는 physical Å⁻¹, energy는 keV, 내부 XrayDB는 q/(4π)와 eV입니다.
-Factors는 electrons, W/ΔW는 electrons² per one unordered pair입니다.
-Complex conjugation, imaginary term, neutral model을 유지하며 multiplicity 2와 geometry는 포함하지 않습니다.
-
-Default numerical input range: q=0.2–6 Å⁻¹, E=11.83–13.46 keV, q=0은 forward diagnostic.
-**Phase 1 research validation은 Br/C/O/H에 한정**됩니다. 새 원소는 source-level numerical tests이며
-Phase 1에서 모두 검증되었다고 주장하지 않습니다. Extended f0 evaluation은 physical accuracy 보장이 아닙니다.
-
-XrayDB 4.5.8 f1 spline은 요청 energy extent에 의존합니다. 기존 Br/C/O/H의 11.83–13.46 keV
-계산은 `[11830, E_eV, 13460]` native extent anchors를 유지하여 Phase 1을 재현합니다.
-새 원소와 그 밖의 E는 scalar native API를 직접 호출합니다. 저장 NetCDF의 외삽은 없습니다.
-
-**Source-ID migration**: v1.1에서 `Henke`/`NIST`는 두 원소 모두 해당 source를 뜻합니다.
-역사적 Br-only 값은 `Henke_Br_swap`/`NIST_Br_swap`으로 명시적으로 보존했습니다.
-Source Comparison에서 full 및 labeled Phase 1 legacy channels를 함께 선택할 수 있습니다.
-기존 Br–Br benchmark는 full/legacy 모두 동일하며, Br–C 등의 full-source 결과는 non-Br도 바뀌므로
-legacy Br-only 값과 다를 수 있습니다. 이는 fallback이 아니라 정의를 명확히 분리한 것입니다.
-
-## Python API / exports
-
-```python
-import numpy as np
-from atrxl import atomic_factor, pair_weight, delta_pair_weight
-from atrxl.sources import supported_elements, pair_domain
-from atrxl.export import calculate_w, calculate, energy_scan
-
-print(supported_elements('Henke'))
-print(pair_domain(('Fe', 'Au'), 'Henke'))
-f = atomic_factor('Fe', 4., 12., 'Henke')
-w = pair_weight(('Fe', 'Au'), 4., 12., 'Henke')
-dw = delta_pair_weight('Br-Br', 4., 13.45, 12., 'XrayDB')
-point, metadata = calculate_w('Fe-Au', 4., 12., 'NIST')
-curve, metadata = energy_scan('Br-Br', 4., np.linspace(12, 13.45, 50),
-                              calculation_mode='ΔW', e_far=12.)
-legacy = delta_pair_weight('Br-C', 4., 13.45, 12., 'Henke_Br_swap')
+```bat
+cd /d "C:\Users\사용자\OneDrive\연구\A-TRXL-Calculator"
+conda create -n atrxl-v2 python=3.12 pip -y
+conda activate atrxl-v2
+python -m pip install -r requirements.txt
+python -m pip install --no-deps -e .
+python -m pip check
+python -m streamlit run app.py
 ```
 
-Scalar/NumPy arrays use float64/complex128 and explicit shape/finite checks.
-CSV uses 17 significant digits; JSON retains Python float precision. UUID links numerical results to
-metadata including species, q/E, mode, source tables/hash/version, native engine version, warnings and UTC.
-No NetCDF is written: original NetCDF is read-only regression reference. Downloads are generated in memory
-and pathlib handles Unicode paths; browser handles final file saving under Windows/OneDrive.
+일반 local desktop에서 Streamlit이 브라우저를 엽니다. 자동으로 열리지 않으면 터미널의
+Local URL을 여세요. 종료는 Ctrl+C입니다. 업데이트 후에는 실행 중인 서버를 종료하고 다시 실행합니다.
+포트 충돌은 `python -m streamlit run app.py --server.port 8503`으로 해결할 수 있습니다.
 
-## Validation and troubleshooting
+v2.0.1 테스트 환경은 Linux / Python 3.12.14입니다. Windows에서의 실행 검증은 별도로 필요합니다.
+Windows Conda 환경 이름과 실행 명령은 위와 같습니다. 의존성 버전과 XrayDB 4.5.8,
+기존 atomic source tables 및 Phase 1 reference를 유지합니다.
 
-See `ATRXL_Calculator_v1_1_Validation.md` and `results/v1.1/logs/` for executed checks and limitations.
-Historical v1.0 validation/report/logs/sample outputs remain in their original paths.
-`data/reference/`, Phase 1 reports and `SHA256SUMS.txt` remain unchanged.
-The plan PDF and historical sparse excerpts were not supplied and have not been read.
+## Calculator 사용법
 
-- Module missing: activate the intended conda environment and repeat installation commands.
-- Source unavailable: inspect the reported SHA-256/missing-factor error and restore the recorded table;
-  changing sources is an explicit user action.
-- Domain/edge error: use Extended display's actual bands and split scans into one band.
-- Optional browser validation: `pip install -e ".[browser]"`; install Chromium and set
-  `ATRXL_CHROMIUM` to its executable path, then `python scripts/browser_smoke.py` against a local server on 8502.
-- Developer-only dataset refresh: `scripts/prepare_full_sources.py HENKE_TAR FFAST_CHECKOUT` prepares
-  already-downloaded authoritative inputs. Pin/verify the recorded source snapshots and rerun all tests;
-  this is never run by the GUI. See manifest and validation report for exact acquisition URLs and versions.
-- 소스나 패키지 업데이트 후에는 실행 중인 Streamlit을 Ctrl+C로 종료하고 다시 시작하세요.
-  장시간 실행 중인 Python 프로세스가 이전 import module을 유지할 수 있습니다.
+1. **1 — Single-point Calculation**에서 두 원소, primary data source, domain 및 W/ΔW를 선택합니다.
+   ΔW는 W(q, Enear) − W(q, Efar)입니다. 상대 변화율은 100 × ΔW / W_far이며,
+   |W_far| ≤ 10⁻¹² e²이면 정의되지 않은 값으로 내보냅니다.
+2. 선택한 원소의 XrayDB nominal K, L1, L2, L3 edge가 입력 위에 표시됩니다.
+   **Show all absorption edges**에서 다른 shell과 offset 기준 edge를 확인할 수 있습니다.
+   Enear 또는 W의 E 아래에 edge까지의 간격과 방향을 eV로 표시합니다.
+3. **Enable Source Comparison**으로 모든 활성 계산에 소스 비교를 적용합니다.
+   primary source는 자동으로 포함됩니다. Full Henke/NIST는 두 원소의 anomalous factors를
+   모두 교체합니다. **Phase 1 legacy** 채널은 Br만 교체합니다.
+4. **2 — Energy Scan**을 켜면 ΔW의 **Enear**는 q와 Efar를 고정하고,
+   **Efar**는 q와 Enear를 고정합니다. **Both**는 별도의 160점 곡선 두 개를 만듭니다.
+   W 모드는 q를 고정하고 E를 스캔합니다. 범위 안의 nominal edges는 그래프에 점선으로 표시됩니다.
+5. **3 — q Scan**은 물리적 q (Å⁻¹)를 스캔하며 Single-point의 에너지를 사용합니다.
+6. **Calculate**를 누르면 계산별로 결과가 표시됩니다. 소스별 곡선은 같은 입력 grid에 겹쳐 표시됩니다.
+   소스나 스캔이 실패하면 해당 사유를 결과 옆에 표시하고 가능한 결과를 유지합니다.
+   CSV 및 JSON은 표시된 소스의 수치와 calculation ID를 보존합니다.
+   metadata에는 provenance, 고정 변수, grid, edge 정보, 경고와 실패 사유가 포함됩니다.
+   스캔 그래프는 PNG로도 저장할 수 있습니다.
+
+### Atomic scientific notes
+
+Phase 1 검증 범위는 Br/C/O/H, E 11.83–13.46 keV, 물리적 q 0.20–6.00 Å⁻¹이며,
+q = 0은 해석적 forward-limit 진단입니다. Extended 모드에서 이 범위를 벗어난 계산은 수치 평가 상태로 표시됩니다.
+공통 f0는 XrayDB/Waasmaier–Kirfel에서 q/(4π)로 평가합니다. Neutral-atom near-edge
+predictions do not model chemical-state spectra or experimental uncertainty.
+
+**Domain details**에서 실제 소스별 에너지 envelope, usable bands 및 forbidden intervals를 확인합니다.
+XrayDB nominal atomic edges는 eV를 keV로 변환한 값입니다. NIST archive는 별도의 tabulated edge를
+제공하며, Henke bracket은 interpolation boundary를 표시합니다. 스캔과 고정 contrast energy는
+해당 소스의 허용 구간에 함께 있어야 합니다. Edge crossing과 extrapolation 검사는 계속 적용됩니다.
+
+## Debye Scattering & Double Difference 사용법
+
+1. Workspace에서 **Debye Scattering & Double Difference**를 선택합니다.
+2. `.out`, `.log`, Cartesian `.gjf`/`.com`, 또는 `.xyz`를 업로드합니다.
+   `.out`을 `.log`로 바꿀 필요가 없습니다. Gaussian을 실행하거나 optimize하지 않습니다.
+   여러 파일은 누적하여 유지되므로 파일을 교체하려면 uploader 목록에서 이전 파일을 제거하세요.
+3. **Scan / IRC Explorer**의 job/frame/type/convergence/energy/unit/coordinate/warnings를 확인합니다.
+   기본 선택 목록은 verified optimized/scan/IRC endpoints와 single-point/Cartesian frames입니다.
+   중간 optimization/corrector frame 또는 unconverged frame은 checkbox로 명시적으로 포함할 수 있습니다.
+4. Energy profile의 point를 선택하면 target frame이 바뀝니다. 서로 다른 energy units/evidence는
+   별도 selector로 구분하며 임의 변환하지 않습니다. Scan 변수와 IRC reaction coordinate도 구분합니다.
+5. **Reference = pump-off**, **Target = pump-on**을 선택합니다.
+   서로 다른 파일이나 같은 Scan/IRC의 frame 모두 같은 engine을 사용합니다.
+6. Atom count/element order가 다르면 차단합니다. 순서가 다르다면 target의 index를 reference 순서에
+   대응시키는 **zero-based JSON permutation**을 입력합니다. 예: `[1,0,2]`.
+   같은 원소끼리의 순서 변경은 원소 목록만으로 검출할 수 없으므로 declared ordering 책임을 명시합니다.
+   자동 RMSD/element permutation matching은 하지 않습니다.
+7. 3D reference/target과 zero-based atom labels, 선택 pair의 두 거리 및 Δr을 확인합니다.
+   표시 bond는 1.2×summed covalent radii에 의한 시각화일 뿐입니다. Debye에는 **모든 i<j pairs**가 들어갑니다.
+8. Default Enear=13.45 keV, Efar=12.00 keV, q=0.20–6.00 Å⁻¹, step=0.02입니다.
+   모든 원소의 source-domain intersection과 excluded edge/interpolation intervals를 적용합니다.
+9. **Calculate molecular scattering**을 누르면 네 I(q,E), 두 ΔI, D(q), pair classes,
+   선택 pair contributions 및 선택 source comparison을 표시합니다.
+10. **Path evolution**은 하나의 reference를 고정하고 선택 frame들에 같은 engine을 적용합니다.
+    D(q) curves, q–frame heatmap과 frame-ID mapping을 제공합니다.
+    Frame/IRC coordinate는 실험 pump–probe time이 아닙니다.
+
+입력이나 geometry가 바뀌면 기존 결과는 숨기고 재계산을 요구합니다. Invalid enabled inputs로
+실패하면 새 결과/export를 남기지 않습니다. 표준 CSV/JSON, metadata, PNG 및 path mapping을
+다운로드할 수 있으며 네 intensity와 실제 primary subtraction을 함께 보존합니다.
+
+### Precision
+
+- `standard`: native factors, chunked NumPy kernels, native extended accumulator.
+  Linux에서는 보통 64-bit mantissa long double이지만 Windows의 long double은 다를 수 있습니다.
+  dtype 이름만으로 IEEE binary128 precision이라고 해석하면 안 됩니다.
+- `high`: **65 decimal digits four-intensity arithmetic**. Float64 f0/f′/f″ components와
+  coordinates/q를 정확히 승격한 뒤 complex factors, distances, sine, 네 I와 두 subtraction을 계산합니다.
+  큰 intensity의 cancellation 검증에는 이 모드를 사용하세요. 원본 데이터의 physical precision을 늘리는 것은 아닙니다.
+- Primary D는 언제나 `(I_on_near−I_off_near)−(I_on_far−I_off_far)`입니다.
+  Pair identity로 대신 계산하거나 silent fallback하지 않습니다.
+- GUI는 independent pair identity와 discrepancy를 표시하며 기준 미달 시 high precision 사용을 안내합니다.
+  High precision JSON metadata에는 **각각의 네 intensity의 긴 decimal strings**도 포함합니다.
+  일반 화면/JSON numeric views는 표시·serialization precision으로 반올림될 수 있습니다.
+
+### Actual Gaussian evidence / known limitations
+
+제공된 실제 Gaussian 16 파일을 원래 확장자 그대로 검증했습니다.
+
+| File | 실제 추출 결과 |
+|---|---|
+| `opt.out` | 31 frames, 30 atoms; Optimization job + 내부 Link1 frequency/single-point job; verified energies 31 |
+| `scan.out` | 2,128 frames, 28 atoms; 228 scan points 중 converged endpoints 225, unconverged endpoints 3 |
+| `irc.out` | 138 predictor/corrector frames + accepted CURRENT STRUCTURE endpoints 92; reverse direction / native signed coordinate 보존 |
+
+Scan의 unconverged point는 zero-based 93/159/203 (Gaussian numbering 94/160/204)입니다.
+이 파일에서는 cclib `scancoords`가 비어 있으므로 printed `on scan point`와 optstatus/convergence를
+결합해 endpoint를 대응시킵니다. 225개의 optimized endpoints를 228 summary energies에 순서대로 붙이지 않습니다.
+
+IRC에서 cclib의 coordinates 138개와 SCF energies 137개는 단순 zip하지 않습니다.
+Unique position-verified energy만 기록합니다. 제공 파일의 accepted endpoints 92개에는
+정확히 일치하는 evaluated SCF geometry가 없어 **verified energy는 missing**입니다.
+Raw corrected endpoint energy는 unit-unverified evidence로 별도 보존하고 profile에서 명시적으로 표시합니다.
+마지막/첫 geometry를 TS라고 가정하지 않습니다. 출력에 없는 checkpoint TS coordinates를 복원하지 않습니다.
+
+추가 실제 공개 cclib samples로 SP, converged/failed Optimization, relaxed/unrelaxed Scan,
+forward IRC, real Cartesian input 및 실제 Z-matrix rejection을 검사했습니다.
+Synthetic output fixtures를 실제 Gaussian compatibility 근거로 사용하지 않았습니다.
+
+Z-matrix/ONIOM/ghost-center input, checkpoint-dependent `.gjf/.com`, `.fchk` 및
+state-dependent electronic scattering factors는 지원하지 않으며 오류/범위 제한을 명시합니다.
+Shared neutral-atom geometry-only model에서만 self cancellation을 사용합니다.
+
+메모리/작업 제한: 최대 2,000 atoms, 10,000 q points, parser input 64 MiB;
+chunked pair/q evaluation, per-pair curve 2 million values, high-precision atom²×q 2 million,
+path 최대 1,000 frames 및 atom²×q×frame 100 million입니다. 한도를 넘으면 명시적으로 차단합니다.
+
+## Tests / frozen references
+
+```bat
+python -m pytest -q -ra
+```
+
+Full scientific validation에는 별도 외부 reference가 필요합니다. Frozen Phase 2 bundle이나
+제공된 큰 Gaussian outputs는 application release/Git history에 포함하지 않았습니다.
+
+```bat
+set ATRXL_TEST_DATA=C:\testdata\atrxl-v2
+set ATRXL_PHASE2_REFERENCE_DIR=C:\testdata\phase2\ATRXL_Phase2_Precision_Refinement
+python scripts/fetch_gaussian_samples.py "%ATRXL_TEST_DATA%\public"
+python -m pytest -q -ra
+```
+
+`ATRXL_TEST_DATA\user\`에 원래 `opt.out`, `irc.out`, `scan.out`을 보관합니다.
+Phase 2 분할 archive는 `.z01`–`.z04`와 마지막 `.zip`을 같은 폴더에 두고 7-Zip 등으로
+압축을 풀어야 합니다. Linux에서는 `zip -s 0 original.zip --out joined.zip` 후 extraction할 수 있습니다.
+원본 `SHA256SUMS.txt`를 먼저 검증하며 reference generator를 실행해 원본을 덮어쓰지 마세요.
+외부 reference가 없는 환경에서는 해당 테스트가 SKIP됩니다. 각 릴리스의 실제 실행 범위는 검증 보고서에 기록합니다.
+
+Frozen original Float64 outputs와 refined mp65 artifact는 별도 버전으로 유지합니다.
+새 engine은 144 mp65 curves ×292 q =42,048 values를 실제 재계산해 비교했으며,
+non-null L2 relative 1e−10 / near-zero absolute 1e−9 e² 기준을 유지했습니다.
+
+v2.0.1 검증은 [ATRXL_Calculator_v2_0_1_Validation.md](ATRXL_Calculator_v2_0_1_Validation.md)에 기록했습니다.
+기존 분자 엔진의 frozen-reference 검증은 [ATRXL_Calculator_v2_Validation.md](ATRXL_Calculator_v2_Validation.md)를 참조하세요.
+방법론: [Molecular_Methodology_v2.md](docs/Molecular_Methodology_v2.md).
+실제 로그: `results/v2.0/logs/`. 원본 Phase 1 및 v1.1 reports/logs는 그대로 보존되어 있습니다.
+
+## Python API
+
+```python
+from pathlib import Path
+import numpy as np
+from atrxl.gaussian_parser import parse_geometry
+from atrxl.debye import debye_intensity
+from atrxl.difference import double_difference, path_evolution
+from atrxl.pair_analysis import pair_analysis
+
+frames = parse_geometry(Path('scan.out'))
+endpoints = [f for f in frames if f.metadata.get('role') == 'scan_endpoint']
+q = np.linspace(0.2, 6.0, 291)
+I = debye_intensity(endpoints[0], q, 12.0)
+D = double_difference(endpoints[0], endpoints[-1], q, 13.45, 12.0, precision='high')
+pairs = pair_analysis(endpoints[0], endpoints[-1], q, target_element='Br')
+```
+
+위 scientific modules는 Streamlit 없이 import·실행할 수 있으며 Gaussian을 실행하지 않습니다.

@@ -1,0 +1,62 @@
+[
+  {
+    "file": "dvb_sp.out",
+    "url": "https://raw.githubusercontent.com/cclib/cclib-data/127b2229d584d54fb84a74e383edb18a271fc283/Gaussian/Gaussian03/dvb_sp.out",
+    "sha256": "07dcfb589e50d75436a20662c609186c1a6233585ec37aa7268d9da902056f2a",
+    "bytes": 357550
+  },
+  {
+    "file": "dvb_gopt_unconverged.log",
+    "url": "https://raw.githubusercontent.com/cclib/cclib-data/127b2229d584d54fb84a74e383edb18a271fc283/Gaussian/Gaussian09/dvb_gopt_unconverged.log",
+    "sha256": "50d8a104a902c58e5b0de0710f3f46756768384ed46e23bc0ae1c0317e25eecf",
+    "bytes": 211279
+  },
+  {
+    "file": "dvb_scan_revA.02.log",
+    "url": "https://raw.githubusercontent.com/cclib/cclib-data/127b2229d584d54fb84a74e383edb18a271fc283/Gaussian/Gaussian09/dvb_scan_revA.02.log",
+    "sha256": "b67b801e86c117cf1306c83941da833db883280e0ad52817160891af80393bdc",
+    "bytes": 2102697
+  },
+  {
+    "file": "ansaBPFP2_acetylene_ircf_LQA.out",
+    "url": "https://raw.githubusercontent.com/cclib/cclib-data/127b2229d584d54fb84a74e383edb18a271fc283/Gaussian/Gaussian09/ansaBPFP2_acetylene_ircf_LQA.out",
+    "sha256": "ca71eddb3a95d93bcb0031da6cf1b41c0e86e85c86da51dc27f9f4f4b20e0592",
+    "bytes": 4304968
+  },
+  {
+    "file": "water_neutral_nbo_opt.out",
+    "url": "https://raw.githubusercontent.com/cclib/cclib-data/127b2229d584d54fb84a74e383edb18a271fc283/Gaussian/Gaussian16/water_neutral_nbo_opt.out",
+    "sha256": "6ee0d21ae36f5568b3a3ced501745f9a1c31787f56ccf7bea2911dd40d2d8cb6",
+    "bytes": 58390
+  },
+  {
+    "file": "1615.gjf",
+    "url": "https://raw.githubusercontent.com/cclib/cclib-data/127b2229d584d54fb84a74e383edb18a271fc283/Gaussian/Gaussian16/1615.gjf",
+    "sha256": "15e3df808fc508a81b8cd682b65e80ae07fddc71febe08c016a7710074da99a4",
+    "bytes": 269
+  },
+  {
+    "file": "stopiter_gaussian.out",
+    "url": "https://raw.githubusercontent.com/cclib/cclib-data/127b2229d584d54fb84a74e383edb18a271fc283/Gaussian/Gaussian09/stopiter_gaussian.out",
+    "sha256": "786158865ccca13bab49324bde7d24f1bb1053702446cad65faf6506da724dd3",
+    "bytes": 33774
+  },
+  {
+    "file": "dvb_scan_unrelaxed.log",
+    "url": "https://raw.githubusercontent.com/cclib/cclib/a13e17c1721f2613bb773db08ef91e7b2878fd10/data/Gaussian/basicGaussian16/dvb_scan_unrelaxed.log",
+    "sha256": "95af1efdbc02acd40651d93c8653e909608503fde5308b2f42cfab3730c9426f",
+    "bytes": 324416
+  },
+  {
+    "file": "dvb_scan_relaxed.gjf",
+    "url": "https://raw.githubusercontent.com/cclib/cclib/a13e17c1721f2613bb773db08ef91e7b2878fd10/data/Gaussian/basicGaussian16/dvb_scan_relaxed.gjf",
+    "sha256": "51e2669fb275297afc2a359c166c4b3d04a93cde450ba35effe7ee9588013797",
+    "bytes": 1096
+  },
+  {
+    "file": "water_mp2.com",
+    "url": "https://raw.githubusercontent.com/cclib/cclib/a13e17c1721f2613bb773db08ef91e7b2878fd10/data/Gaussian/basicGaussian16/water_mp2.com",
+    "sha256": "3610098d990ca98e1fcfb6ecb23ee192067ae0739eab48f346c9de1b028dd39d",
+    "bytes": 115
+  }
+]

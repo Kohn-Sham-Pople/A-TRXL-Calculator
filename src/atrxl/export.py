@@ -5,6 +5,7 @@ import json
 import numpy as np
 import pandas as pd
 import xraydb
+from . import __version__
 from .weights import pair_weight,delta_pair_weight
 from .factors import factor_components
 from .validation import validate,parse_pair
@@ -32,7 +33,7 @@ def calculate(pair,q,e_near,e_far,source="XrayDB",mode="Default"):
     if source.endswith("_Br_swap") and "Br" not in parse_pair(pair): warnings.append("Br-only source swap does not change a non-Br pair.")
     if any(atom not in ("Br","C","O","H") for atom in parse_pair(pair)): warnings.append("Expanded species: source-level numerical validation only; not Phase 1 research validation.")
     warnings.append("Neutral-atom near-edge predictions do not model chemical-state spectra or experimental uncertainty.")
-    metadata={"calculation_id":uid,"calculator_version":"1.1.0","timestamp_utc":datetime.now(timezone.utc).isoformat(),"pair":list(parse_pair(pair)),"q_Ainv":q.tolist(),"energy_near_keV":np.asarray(e_near).tolist(),"energy_far_keV":np.asarray(e_far).tolist(),"mode":mode,"source":source_metadata(source,parse_pair(pair)),"energy_domain":pair_domain(pair,source),"calculation_mode":"ΔW","xraydb_version":xraydb.__version__,"database_version":xraydb.get_xraydb().get_version(),"Br_K_edge_eV":xraydb.xray_edge("Br","K").energy,"units":{"f":"electrons","W":"electrons²","q":"Å⁻¹","energy":"keV"},"warnings":warnings,"convention":"near-minus-far; one unordered pair; no multiplicity or geometry"}
+    metadata={"calculation_id":uid,"calculator_version":__version__,"timestamp_utc":datetime.now(timezone.utc).isoformat(),"pair":list(parse_pair(pair)),"q_Ainv":q.tolist(),"energy_near_keV":np.asarray(e_near).tolist(),"energy_far_keV":np.asarray(e_far).tolist(),"mode":mode,"source":source_metadata(source,parse_pair(pair)),"energy_domain":pair_domain(pair,source),"calculation_mode":"ΔW","xraydb_version":xraydb.__version__,"database_version":xraydb.get_xraydb().get_version(),"Br_K_edge_eV":xraydb.xray_edge("Br","K").energy,"units":{"f":"electrons","W":"electrons²","q":"Å⁻¹","energy":"keV"},"warnings":warnings,"convention":"near-minus-far; one unordered pair; no multiplicity or geometry"}
     return frame,metadata
 
 def csv_bytes(frame):
@@ -56,7 +57,7 @@ def calculate_w(pair,q,energy,source='XrayDB',mode='Default'):
     if any(atom not in ('Br','C','O','H') for atom in parse_pair(pair)):
         warnings.append('Expanded species: source-level numerical validation only; not Phase 1 research validation.')
     warnings.append('Neutral-atom coefficients; near-edge chemical-state and experimental validity are not established.')
-    meta={'calculation_id':uid,'calculator_version':'1.1.0','timestamp_utc':datetime.now(timezone.utc).isoformat(),
+    meta={'calculation_id':uid,'calculator_version':__version__,'timestamp_utc':datetime.now(timezone.utc).isoformat(),
           'pair':list(parse_pair(pair)),'q_Ainv':q.tolist(),'energy_keV':e.tolist(),'calculation_mode':'W','mode':mode,
           'source':source_metadata(source,parse_pair(pair)),'energy_domain':pair_domain(pair,source),
           'xraydb_version':xraydb.__version__,'database_version':xraydb.get_xraydb().get_version(),
@@ -64,8 +65,8 @@ def calculate_w(pair,q,energy,source='XrayDB',mode='Default'):
           'convention':'one unordered pair; no multiplicity or geometry'}
     return frame,meta
 
-def energy_scan(pair,q,energies,source='XrayDB',mode='Default',*,calculation_mode='W',e_far=None):
-    """Full-precision energy curve for either W(E) or ΔW(Enear; fixed Efar)."""
+def energy_scan(pair,q,energies,source='XrayDB',mode='Default',*,calculation_mode='W',e_far=None,e_near=None):
+    """Scan W(E), ΔW(Enear) with fixed e_far, or ΔW(Efar) with fixed e_near."""
     from .sources import guard_source_interval
     from .validation import numeric
     energies=numeric(energies,'energy scan')
@@ -74,9 +75,19 @@ def energy_scan(pair,q,energies,source='XrayDB',mode='Default',*,calculation_mod
     guard_source_interval(pair,energies,source)
     if calculation_mode=='W':
         frame,meta=calculate_w(pair,q,energies,source,mode)
+        variable = 'E'
     else:
-        if e_far is None: raise ValueError('ΔW energy scan requires fixed Efar')
-        frame,meta=calculate(pair,np.full_like(energies,float(q)),energies,e_far,source,mode)
-        frame['energy_near_keV']=energies
+        if (e_far is None) == (e_near is None):
+            raise ValueError('ΔW energy scan requires exactly one fixed energy (Efar or Enear)')
+        fixed_q = np.full_like(energies,float(numeric(q,'fixed physical q')))
+        if e_far is None:
+            frame,meta=calculate(pair,fixed_q,e_near,energies,source,mode)
+            frame['energy_far_keV']=energies
+            variable = 'Efar'
+        else:
+            frame,meta=calculate(pair,fixed_q,energies,e_far,source,mode)
+            frame['energy_near_keV']=energies
+            variable = 'Enear'
     meta['curve_kind']='energy_scan'
+    meta['scan_variable']=variable
     return frame,meta

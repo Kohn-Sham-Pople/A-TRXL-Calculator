@@ -1,0 +1,12 @@
+{
+  "version": "2.0.0",
+  "module": "/tmp/atrxl-v2-release-check/atrxl/__init__.py",
+  "Streamlit_imported": false,
+  "source_counts": {
+    "XrayDB": 92,
+    "Henke": 92,
+    "NIST": 92
+  },
+  "D_q4_e2": 13.313907793843905,
+  "q0_D_e2": 0.0
+}

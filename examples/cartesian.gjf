@@ -1,0 +1,9 @@
+%mem=1GB
+#p B3LYP/6-31G(d) SP
+
+Cartesian parser example only; not executed by this application
+
+0 1
+C 0.0 0.0 0.0
+O 1.2 0.0 0.0
+
