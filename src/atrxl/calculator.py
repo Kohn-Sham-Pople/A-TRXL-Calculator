@@ -103,7 +103,8 @@ def run_calculation(pair, domain_mode, output, point, primary, comparisons=(), *
                     frame, source_meta = calculate(
                         pair, q, point["energy_near_keV"], point["energy_far_keV"], source, domain_mode
                     )
-            if not np.isfinite(frame[weight_columns].to_numpy()).all():
+            valid_rows = frame if "scan_status" not in frame else frame[frame.scan_status == "valid"]
+            if not np.isfinite(valid_rows[weight_columns].to_numpy()).all():
                 raise CalculationError("Nonfinite pair-weight calculation")
         except CALCULATION_ERRORS as exc:
             metadata["source_failures"][source] = str(exc)
@@ -118,6 +119,8 @@ def run_calculation(pair, domain_mode, output, point, primary, comparisons=(), *
 
         if source == primary:
             metadata = {**source_meta, **metadata}
+        if valid_rows.empty:
+            metadata["source_failures"][source] = "No supported points on the requested scan grid."
         if compare:
             frame.insert(1, "source", source)
             calculations.append(source_meta)

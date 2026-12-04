@@ -5,6 +5,7 @@ import streamlit as st
 from .calculator import (
     SCAN_COLUMNS, SOURCE_LABELS, Y_COLUMNS, edge_label, edge_offset, run_calculation,
 )
+from .element_selector import element_selector
 from .export import csv_bytes, json_bytes, results_json
 from .plotting import interactive, png
 from .sources import SOURCES, pair_domain, pair_edges, source_availability
@@ -69,8 +70,8 @@ def show_domain_details(pair, sources):
             "0.20–6.00 Å⁻¹. q = 0 is an analytical diagnostic. Extended mode permits numerical exploration."
         )
         st.caption(
-            "Source domains and usable bands govern calculation. A scan and its fixed contrast energy must "
-            "fit within one allowed interval. Henke brackets locate interpolation boundaries. "
+            "Scans use separate source bands. Fixed contrast energies are validated independently. "
+            "Henke brackets locate interpolation boundaries. "
             "NIST tabulated edges and XrayDB nominal edges have separate provenance."
         )
         for source in sources:
@@ -113,6 +114,15 @@ def downloads(frame, metadata, prefix):
 
 def show_notes(metadata):
     calculations = metadata.get("calculations", [metadata])
+    for notice in dict.fromkeys(item["energy_notice"] for item in calculations if "energy_notice" in item):
+        st.caption(notice)
+    for item in calculations:
+        if "scan_segments" in item:
+            source = SOURCE_LABELS[item["source"]["source"]]
+            missing = len(item["invalid_scan_points"])
+            bands = len(item["scan_segments"])
+            if missing or bands > 1:
+                st.caption(f"{source} · {bands} evaluated segment(s) · {missing} unsupported grid point(s)")
     warnings = list(dict.fromkeys(warning for item in calculations for warning in item.get("warnings", ())))
     for warning in warnings:
         if warning.startswith(("Outside Phase 1", "Expanded species", "q=0")):
@@ -155,28 +165,36 @@ def show_scan(frame, metadata, title, xlabel, prefix, conditions):
     primary = metadata["primary_source"]
     plot_title = f"{title} · {'–'.join(metadata['pair'])}"
     y_column = Y_COLUMNS[output]
-    series, styles = {}, {}
+    series, styles, segments = {}, {}, {}
     if not frame.empty:
         if metadata["comparison_enabled"]:
-            for source, rows in frame.groupby("source", sort=False):
-                is_primary = source == primary
-                label = SOURCE_LABELS[source] + (" (primary)" if is_primary else "")
-                series[label] = rows[y_column].to_numpy()
-                color, dash = SOURCE_STYLES[source]
-                styles[label] = {"color": color, "dash": dash, "width": 3 if is_primary else 1.7}
+            source_frames = frame.groupby("source", sort=False)
         else:
-            label = f"{output} · {SOURCE_LABELS[primary]}"
-            series[label] = frame[y_column].to_numpy()
-            color, dash = SOURCE_STYLES[primary]
-            styles[label] = {"color": color, "dash": dash, "width": 3}
+            source_frames = [(primary, frame)]
+        for source, rows in source_frames:
+            values = rows[y_column].to_numpy()
+            if not rows[y_column].notna().any():
+                continue
+            is_primary = source == primary
+            if metadata["comparison_enabled"]:
+                label = SOURCE_LABELS[source] + (" (primary)" if is_primary else "")
+            else:
+                label = f"{output} · {SOURCE_LABELS[source]}"
+            series[label] = values
+            color, dash = SOURCE_STYLES[source]
+            styles[label] = {"color": color, "dash": dash, "width": 3 if is_primary else 1.7}
+            if "scan_segment" in rows:
+                segments[label] = rows.scan_segment.to_numpy(dtype=float, na_value=float("nan"))
     markers = [
         (edge["energy_keV"], f"{edge_label(edge)} · {edge['energy_keV']:.8g} keV")
         for edge in metadata["nominal_absorption_edges"]
         if variable != "q" and grid[0] <= edge["energy_keV"] <= grid[-1]
     ]
-    if series or markers:
+    if series or markers or "scan_status" in frame:
         options = {
             "ylabel": f"{output} (electrons²)", "styles": styles, "markers": markers, "subtitle": conditions,
+            "segments": segments,
+            "x_limits": (grid[0], grid[-1]) if variable != "q" else None,
         }
         st.plotly_chart(interactive(grid, series, xlabel, plot_title, **options), width="stretch", key=f"{prefix}_plot")
         st.download_button(
@@ -228,10 +246,8 @@ def render_calculator():
 
     atoms = []
     for column, label, key in [(a, "Element A", "element_a"), (b, "Element B", "element_b")]:
-        previous = st.session_state.get(key)
-        options = elements if previous is None or previous in elements else (*elements, previous)
-        default = elements.index("Br") if "Br" in elements else 0
-        atoms.append(column.selectbox(label, options, index=default, key=key))
+        with column:
+            atoms.append(element_selector(label, elements, key=key))
     pair = tuple(atoms)
     domain_mode = d.selectbox("Domain mode", ["Default", "Extended"], key="domain_mode")
     edges = pair_edges(pair, "XrayDB")
@@ -243,10 +259,6 @@ def render_calculator():
         if missing:
             st.write("Unavailable factors")
             st.table(pd.DataFrame(missing.items(), columns=["Element", "Reason"]))
-    for atom in dict.fromkeys(pair):
-        if atom not in elements:
-            st.error(f"{SOURCE_LABELS[source]} / {atom} · {availability['unavailable'].get(atom, 'required factors unavailable')}")
-
     output = st.radio("Calculation mode", ["ΔW", "W"], horizontal=True, key="calculation_mode")
     a, b, c = st.columns(3)
     q = a.number_input("Physical q (Å⁻¹)", value=4., format="%.6f", key="q")

@@ -173,7 +173,7 @@ def pair_domain(pair,source):
     return {'source':source,'elements':list(atoms),'min_keV':lo,'max_keV':hi,
             'element_domains':domains,'forbidden_intervals_keV':[list(g) for g in gaps],
             'usable_bands_keV':bands,'edges':edges,
-            'warning':'Domain envelope contains excluded interpolation gaps. Use a single usable band; raw knots at a gap boundary remain usable. No extrapolation.'}
+            'warning':'Scans are evaluated in separate usable bands. Unsupported points are omitted from curves. Valid raw knots remain usable. No extrapolation.'}
 
 def pair_edges(pair,source):
     edges=[]
@@ -189,41 +189,97 @@ def pair_edges(pair,source):
                 edges.append({'element':element,'shell':label,'energy_keV':edge.energy/1000,'provenance':'installed XrayDB xray_edges'})
     return edges
 
-def ensure_energy(element,energy_keV,source):
+def energy_issues(element, energy_keV, source):
+    """Yield masks and reasons for unsupported individual evaluation points."""
     from .validation import numeric
-    e=numeric(energy_keV,'energy (keV)')
-    d=element_domain(source,element)
-    if np.any(e<d['min_keV']) or np.any(e>d['max_keV']):
-        raise CalculationError(f"{source}/{element}: energy must lie in {d['min_keV']:.10g}–{d['max_keV']:.10g} keV; no extrapolation")
-    # Check in original eV coordinates to avoid different floating-point rounding
-    # of a knot converted keV -> eV -> keV. Exact raw knots are always retained.
-    if source in ('Henke','NIST'):
-        a,m=full_table(source,element);ev=e*1000
-        knot=np.any(np.isclose(ev[...,None],a[:,0],rtol=0,atol=1e-9),axis=-1)
-        for l,h,reason in m['forbidden_intervals_eV']:
-            if np.any((ev>l+1e-9)&(ev<h-1e-9)&~knot):
-                raise CalculationError(f'{source}/{element}: forbidden interpolation gap {l/1000:g}–{h/1000:g} keV ({reason})')
+    e = numeric(energy_keV, 'energy (keV)')
+    if source in LEGACY_SOURCES[1:] and element not in ELEMENTS:
+        raise CalculationError('Legacy Br-only source channels support only Phase 1 Br/C/O/H; select a full source for other elements')
+    domain = element_domain(source, element)
+    lo, hi = domain['min_keV'], domain['max_keV']
+    yield (e < lo) | (e > hi), f"{source}/{element}: energy must lie in {lo:.10g}–{hi:.10g} keV; no extrapolation"
+    if source in ('Henke', 'NIST'):
+        a, metadata = full_table(source, element)
+        ev = e * 1000
+        raw = a[:, 0]
+        right = np.searchsorted(raw, ev)
+        left = np.maximum(right - 1, 0)
+        right = np.minimum(right, len(raw) - 1)
+        # Keep the original eV tolerance and accept valid original knots inside a gap.
+        knot = (np.abs(ev - raw[left]) <= 1e-9) | (np.abs(ev - raw[right]) <= 1e-9)
+        for low, high, reason in metadata['forbidden_intervals_eV']:
+            mask = (ev > low + 1e-9) & (ev < high - 1e-9) & ~knot
+            yield mask, f'{source}/{element}: forbidden interpolation gap {low/1000:g}–{high/1000:g} keV ({reason})'
 
-def guard_source_interval(pair,energies,source):
-    """Reject curves/contrasts spanning a shell edge or tabulation gap."""
-    from .validation import parse_pair,numeric
-    atoms=parse_pair(pair);e=numeric(energies,'energy interval');lo=float(e.min());hi=float(e.max())
+
+def ensure_energy(element, energy_keV, source):
+    """Validate discrete energies without testing the interval between them."""
+    for mask, reason in energy_issues(element, energy_keV, source):
+        if np.any(mask):
+            raise CalculationError(reason)
+
+
+def source_boundaries(elements, source):
+    """Source-specific edge locations and open interpolation gaps."""
+    boundaries = pair_edges(elements, source)
+    if source != 'Henke':  # Henke represents its forbidden intervals in pair_edges.
+        for element in dict.fromkeys(elements):
+            for lo, hi, reason in element_domain(source, element)['forbidden_intervals_keV']:
+                boundaries.append({
+                    'element': element, 'bracket_keV': [lo, hi], 'shell': reason,
+                    'provenance': f'{source} forbidden interpolation interval',
+                })
+    return boundaries
+
+
+def crosses_boundary(boundary, lower, upper):
+    """An exact edge belongs to the upper band; gaps use open endpoints."""
+    if 'energy_keV' in boundary:
+        energy = boundary['energy_keV']
+        return (lower < energy) & (energy <= upper)
+    lo, hi = boundary['bracket_keV']
+    return (lower < upper) & (lower < hi) & (upper > lo)
+
+
+DISCRETE_ENERGY_NOTICE = (
+    'Enear and Efar are evaluated independently across source absorption edges or interpolation gaps.'
+)
+
+
+def contrast_energy_metadata(elements, e_near, e_far, source, *, boundaries=None):
+    """Report boundaries between independently evaluated energy pairs."""
+    lo = np.minimum(e_near, e_far)
+    hi = np.maximum(e_near, e_far)
+    if boundaries is None:
+        boundaries = source_boundaries(elements, source)
+    crossed = [boundary for boundary in boundaries if np.any(crosses_boundary(boundary, lo, hi))]
+    if not crossed:
+        return {}
+    return {'intervening_energy_boundaries': crossed, 'energy_notice': DISCRETE_ENERGY_NOTICE}
+
+
+def guard_source_interval(pair, energies, source):
+    """Validate a continuous curve segment inside one source band."""
+    from .validation import guard_edge, parse_pair, numeric
+    atoms = parse_pair(pair)
+    e = numeric(energies, 'energy interval')
     if source in LEGACY_SOURCES and 'Br' in atoms:
-        from .validation import guard_edge
         guard_edge(e)
-    for atom in atoms: ensure_energy(atom,e,source)
-    if lo==hi: return
-    for edge in pair_edges(atoms,source):
-        if 'energy_keV' in edge:
-            crossing=lo<edge['energy_keV']<=hi
-        else:
-            a,b=edge['bracket_keV'];crossing=lo<b and hi>a
-        if crossing:
-            raise CalculationError(f"{source}/{edge['element']} {edge['shell']}: energy interval crosses an absorption edge/interpolation boundary; split into one usable band")
-    for atom in atoms:
-        for l,h,reason in element_domain(source,atom)['forbidden_intervals_keV']:
-            if lo<h and hi>l:
-                raise CalculationError(f'{source}/{atom}: energy interval crosses forbidden interpolation gap ({reason})')
+    for atom in dict.fromkeys(atoms):
+        ensure_energy(atom, e, source)
+    lo, hi = float(e.min()), float(e.max())
+    if lo == hi:
+        return
+    for boundary in source_boundaries(atoms, source):
+        if crosses_boundary(boundary, lo, hi):
+            label = boundary['shell']
+            if 'energy_keV' in boundary:
+                label += '-edge'
+            raise CalculationError(
+                f"{source}/{boundary['element']} {label}: energy interval crosses an absorption "
+                "edge/interpolation boundary; split into one usable band"
+            )
+
 
 def source_metadata(source,elements=None):
     if source in LEGACY_SOURCES:

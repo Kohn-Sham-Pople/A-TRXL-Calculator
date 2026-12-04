@@ -129,7 +129,7 @@ def render_workspace():
     if target_el not in ref.elements: st.warning('Selected anomalous element is absent: all pairs are nonTarget–nonTarget.')
     try:
         domain=molecular_domain(ref,source)
-        st.info(f"All-atom energy envelope: {domain['min_keV']:.10g}–{domain['max_keV']:.10g} keV; excluded intervals and edges still apply.")
+        st.info(f"All-atom energy envelope: {domain['min_keV']:.10g}–{domain['max_keV']:.10g} keV; each energy is checked against the source domain.")
         with st.expander('All molecular source domains and excluded intervals'): st.json(domain)
     except CalculationError as exc: st.error(str(exc))
     comparisons=st.multiselect('Molecular source comparison',SOURCES,default=[],key='molecular_comparisons')
@@ -159,6 +159,7 @@ def render_workspace():
     if result and result['signature']==signature:
         table,meta,analysis=result['table'],result['metadata'],result['analysis'];q=table.q_Ainv.to_numpy()
         st.subheader('Scattering results · primary four-intensity subtraction')
+        if meta.get('energy_notice'): st.caption(meta['energy_notice'])
         for warning in dict.fromkeys(w for info in meta['calculation_details'].values() for w in info.get('warnings',[])): st.warning(warning)
         if not meta['pair_identity_criterion_pass']: st.warning('Four-intensity/pair validation criterion not met in this arithmetic. Use high precision; the primary observable has not been replaced with a pair formula.')
         for title,cols in [('I(q,E)',['I_off_near','I_on_near','I_off_far','I_on_far']),('ΔI(q,E)',['delta_I_near','delta_I_far']),('D(q)',['D_e2'])]:
@@ -193,6 +194,7 @@ def render_workspace():
     path=st.session_state.get('molecular_path')
     if path and path[0]==bsig:
         _,q,values,mapping_meta=path
+        if mapping_meta[0].get('energy_notice'): st.caption(mapping_meta[0]['energy_notice'])
         st.plotly_chart(interactive(q,{fid:values[i] for i,fid in enumerate(chosen)},'Physical q (Å⁻¹)','Fixed-reference static path curves (not time)'),key='molecular_path_curves')
         st.plotly_chart(go.Figure(go.Heatmap(x=q,y=list(range(len(chosen))),z=values,colorbar={'title':'D (e²)'})).update_layout(xaxis_title='q (Å⁻¹)',yaxis_title='Selected path-frame index (not time)'),key='molecular_heatmap')
         out=pd.DataFrame([{'frame_id':fid,'q_Ainv':float(qq),'D_e2':float(value)} for fid,row in zip(chosen,values) for qq,value in zip(q,row)])

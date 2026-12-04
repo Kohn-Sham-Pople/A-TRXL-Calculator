@@ -101,7 +101,12 @@ def test_invalid_energy(e):
 
 @pytest.mark.parametrize('source',SOURCES)
 def test_edge_crossing(source):
-    with pytest.raises(CalculationError,match='K-edge'): delta_pair_weight('Br-Br',4,13.5,12,source,mode='Extended')
+    if source == 'XrayDB':
+        expected = pair_weight('Br-Br',4,13.5,source,mode='Extended') - pair_weight('Br-Br',4,12,source,mode='Extended')
+        assert delta_pair_weight('Br-Br',4,13.5,12,source,mode='Extended') == expected
+    else:
+        with pytest.raises(CalculationError,match='no extrapolation'):
+            delta_pair_weight('Br-Br',4,13.5,12,source,mode='Extended')
     with pytest.raises(CalculationError,match='K-edge'): pair_weight('Br-Br',4,[13.4,13.5],source,mode='Extended')
 
 def test_invalid_shapes_sources_and_scans():

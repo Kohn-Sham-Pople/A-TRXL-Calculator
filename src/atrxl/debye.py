@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 import numpy as np
 from .factors import atomic_factor
-from .sources import guard_source_interval,source_metadata,pair_domain
+from .sources import ensure_energy,source_metadata,pair_domain
 from .validation import numeric,validate,CalculationError
 from .geometry import pair_distances
 
@@ -18,7 +18,7 @@ def factor_table(frame,q,energy,source,mode,provider=None):
     provider=provider or atomic_factor
     factors={}
     for element in dict.fromkeys(frame.elements):
-        guard_source_interval((element,element),[energy],source)
+        ensure_energy(element,energy,source)
         value=np.broadcast_to(np.asarray(provider(element,q,energy,source,mode=mode),dtype=np.complex128),q.shape)
         if not np.isfinite(value).all(): raise CalculationError(f'{element}: nonfinite atomic factors')
         factors[element]=value

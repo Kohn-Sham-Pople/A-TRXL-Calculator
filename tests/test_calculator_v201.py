@@ -11,7 +11,7 @@ from streamlit.testing.v1 import AppTest
 from atrxl.calculator import ENERGY_SAMPLES, SCAN_COLUMNS, SOURCE_LABELS, edge_offset, run_calculation
 from atrxl.export import calculate, calculate_w, csv_bytes, energy_scan, results_json
 from atrxl.sources import pair_domain, pair_edges
-from atrxl.validation import CalculationError, q_grid
+from atrxl.validation import q_grid
 
 APP = Path(__file__).resolve().parents[1] / "app.py"
 PAIR = ("Br", "C")
@@ -42,11 +42,13 @@ def test_energy_curves_match_repeated_single_points(source, variable):
 
 @pytest.mark.parametrize("source", ["XrayDB", "Henke", "NIST"])
 @pytest.mark.parametrize("variable", ["Efar", "Enear", "E"])
-def test_each_energy_curve_rejects_a_br_edge_crossing(source, variable):
+def test_each_energy_curve_splits_at_br_edge(source, variable):
     fixed = {"Efar": {"e_near": 13.45}, "Enear": {"e_far": 12.}, "E": {}}[variable]
-    with pytest.raises(CalculationError, match="edge|interpolation"):
-        energy_scan(PAIR, 4., [13.45, 13.50], source, "Extended",
-                    calculation_mode="W" if variable == "E" else "ΔW", **fixed)
+    frame, metadata = energy_scan(PAIR, 4., [13.45, 13.50], source, "Extended",
+                                  calculation_mode="W" if variable == "E" else "ΔW", **fixed)
+    assert frame.scan_segment.tolist() == [1, 2]
+    assert frame.scan_status.tolist() == ["valid", "valid"]
+    assert metadata["scan_boundaries"] and len(metadata["scan_segments"]) == 2
 
 
 @pytest.mark.parametrize(("output", "variable"), [
@@ -61,7 +63,7 @@ def test_comparison_overlays_use_same_grids_and_link_exports(output, variable):
     )
     assert meta["primary_source"] == "NIST"
     assert meta["comparison_sources"] == ["Henke", "XrayDB"]
-    assert meta["scan_variable"] == variable and meta["calculator_version"] == "2.0.1"
+    assert meta["scan_variable"] == variable and meta["calculator_version"] == "2.0.2"
     assert meta["source_failures"] == {}
     assert frame.source.unique().tolist() == ["NIST", "Henke", "XrayDB"]
     if variable == "q":
@@ -121,10 +123,13 @@ def test_comparison_failure_keeps_grid_and_available_sources():
         PAIR, "Extended", "ΔW", POINT, "NIST_Br_swap", ("XrayDB", "Henke"),
         variable="Enear", bounds=bounds, compare=True,
     )
-    assert "no extrapolation" in metadata["source_failures"]["NIST_Br_swap"]
-    assert metadata["failed_source_details"]["NIST_Br_swap"]["source"]["source"] == "NIST_Br_swap"
+    assert metadata["source_failures"] == {}
     assert metadata["primary_source"] == "NIST_Br_swap"
-    assert frame.source.unique().tolist() == ["XrayDB", "Henke"]
+    assert frame.source.unique().tolist() == ["NIST_Br_swap", "XrayDB", "Henke"]
+    missing = frame[frame.scan_status == "missing"]
+    assert missing.source.unique().tolist() == ["NIST_Br_swap"]
+    assert missing.scan_issue.str.contains("no extrapolation").all()
+    assert missing.delta_W_e2.isna().all()
     for _, rows in frame.groupby("source"):
         np.testing.assert_array_equal(rows.energy_near_keV, np.linspace(*bounds, ENERGY_SAMPLES))
 
@@ -195,29 +200,33 @@ def test_partial_source_failure_does_not_hide_point_or_q_scan():
     at.number_input(key="emax").set_value(13.47)
     at.number_input(key="qhi").set_value(.8)
     results = calculate_ui(at)
-    assert len(at.error) == 1
-    assert "NIST Br-only swap" in at.error[0].value and "no extrapolation" in at.error[0].value
-    assert list(results["Enear"][0].source.unique()) == ["XrayDB"]
+    assert not at.error
+    scan, metadata = results["Enear"]
+    assert list(scan.source.unique()) == ["XrayDB", "NIST_Br_swap"]
+    assert metadata["calculations"][1]["invalid_scan_points"]
+    assert any("NIST Br-only swap" in c.value and "unsupported grid point" in c.value for c in at.caption)
     for key in (None, "q"):
         assert list(results[key][0].source.unique()) == ["XrayDB", "NIST_Br_swap"]
         assert results[key][1]["source_failures"] == {}
 
 
-def test_absorption_display_and_blocked_scan_marker_before_and_after_calculate():
+def test_absorption_display_and_segmented_scan_marker_before_and_after_calculate():
     at = app()
     assert not at.warning and sum("Br nominal edges" in c.value for c in at.caption) == 1
     assert any("24 eV below nominal Br K-edge" in c.value for c in at.caption)
     assert not at.expander[0].proto.expanded
-    at.selectbox(key="element_b").set_value("H").run()
+    at.session_state["element_b"] = "H"
+    at.run()
     assert any(c.value == "H nominal edges · K 0.0136 keV" for c in at.caption)
     at.selectbox(key="domain_mode").set_value("Extended")
     at.checkbox(key="enable_energy").set_value(True).run()
     at.number_input(key="emax").set_value(13.50)
     results = calculate_ui(at)
-    assert not at.warning and len(at.error) == 1
-    assert not results[None][0].empty and results["Enear"][0].empty
+    assert not at.warning and not at.error
+    assert not results[None][0].empty
+    assert len(results["Enear"][1]["scan_segments"]) == 2
     spec = json.loads(at.get("plotly_chart")[0].proto.spec)
-    assert not spec["data"]
+    assert spec["data"][0]["connectgaps"] is False
     k_keV = xraydb.xray_edge("Br", "K").energy / 1000
     assert spec["layout"]["shapes"][0]["x0"] == spec["layout"]["shapes"][0]["x1"] == k_keV
     assert "Br K-edge" in spec["layout"]["annotations"][0]["text"]
