@@ -110,12 +110,16 @@ def calculate_w(pair, q, energy, source="XrayDB", mode="Default"):
     return frame, {**meta, "energy_keV": e.tolist()}
 
 
-def _scan_segments(atoms, energies, source, boundaries):
+def _scan_segments(atoms, energies, source, boundaries, physical_mask):
     issues = np.full(energies.shape, None, dtype=object)
     for atom in dict.fromkeys(atoms):
         for invalid, reason in energy_issues(atom, energies, source):
             issues[invalid & pd.isna(issues)] = reason
 
+    source_available = pd.isna(issues)
+    if physical_mask is not None:
+        from .feasibility import INACCESSIBLE
+        issues[~physical_mask & source_available] = INACCESSIBLE
     valid = pd.isna(issues)
     lo = np.minimum(energies[:-1], energies[1:])
     hi = np.maximum(energies[:-1], energies[1:])
@@ -123,11 +127,11 @@ def _scan_segments(atoms, energies, source, boundaries):
     for boundary in boundaries:
         breaks |= crosses_boundary(boundary, lo, hi)
     runs = np.split(np.arange(len(energies)), np.flatnonzero(breaks) + 1)
-    return [indices for indices in runs if valid[indices[0]]], issues
+    return [indices for indices in runs if valid[indices[0]]], issues, source_available
 
 
 def energy_scan(pair, q, energies, source="XrayDB", mode="Default", *,
-                calculation_mode="W", e_far=None, e_near=None):
+                calculation_mode="W", e_far=None, e_near=None, physical_mask=None):
     """Evaluate each supported band of the original grid without bridging gaps."""
     atoms = parse_pair(pair)
     q, energies, warnings = validate(q, energies, mode)
@@ -152,7 +156,7 @@ def energy_scan(pair, q, energies, source="XrayDB", mode="Default", *,
         warnings.extend(fixed_warnings)
 
     boundaries = source_boundaries(atoms, source)
-    segments, issues = _scan_segments(atoms, energies, source, boundaries)
+    segments, issues, source_available = _scan_segments(atoms, energies, source, boundaries, physical_mask)
     primary_columns = CONTRAST_COLUMNS if contrast else ("W_e2",)
     frame = pd.DataFrame(np.nan, index=range(len(energies)), columns=primary_columns)
     suffixes = ("_far", "_near") if contrast else ("",)
@@ -189,6 +193,8 @@ def energy_scan(pair, q, energies, source="XrayDB", mode="Default", *,
     frame["scan_segment"] = segment_numbers
     frame["scan_status"] = np.where(pd.isna(issues), "valid", "missing")
     frame["scan_issue"] = issues
+    if physical_mask is not None:
+        frame["source_available"] = source_available
 
     meta = _metadata(frame, atoms, q_values, source, mode, calculation_mode, warnings)
     if contrast:

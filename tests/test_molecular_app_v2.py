@@ -1,4 +1,5 @@
 from pathlib import Path
+from dataclasses import replace
 import numpy as np
 from streamlit.testing.v1 import AppTest
 from atrxl.geometry import make_frame
@@ -7,6 +8,8 @@ ROOT=Path(__file__).resolve().parents[1]
 def app():
  at=AppTest.from_file(str(ROOT/'app.py'),default_timeout=90)
  at.session_state['molecular_test_frames']=[make_frame(['Br','Br'],[[-1.1405,0,0],[1.1405,0,0]],name='reference.xyz'),make_frame(['Br','Br'],[[-1.1905,0,0],[1.1905,0,0]],name='target.xyz')]
+ frames=at.session_state['molecular_test_frames']
+ at.session_state['molecular_test_frames']=[replace(f,source_file='br2.xyz',source_sha256='same-example-file',frame_index=i) for i,f in enumerate(frames)]
  at.run();at.sidebar.radio(key='page').set_value('Debye Scattering & Double Difference').run()
  return at
 
@@ -31,9 +34,9 @@ def test_molecular_stale_results_hidden_and_error_clear():
  assert at.error and not at.exception and 'molecular_result' not in at.session_state
 
 def test_molecular_path_evolution_and_atomic_workspace_preserved():
- at=app();at.button(key='molecular_batch').click().run()
+ at=app();at.checkbox(key='molecular_enable_path').set_value(True).run();at.button(key='molecular_batch').click().run()
  assert not at.exception and not at.error
- _,q,values,metadata=at.session_state['molecular_path']
+ _,q,(values,metadata,*_)=at.session_state['molecular_path']
  assert values.shape==(2,291);np.testing.assert_array_equal(values[0],np.zeros(291))
  assert metadata[0]['frame_id']==at.session_state['molecular_test_frames'][0].frame_id
  at.sidebar.radio(key='page').set_value('Calculator').run()

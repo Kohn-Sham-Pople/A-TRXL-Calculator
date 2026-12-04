@@ -101,6 +101,24 @@ def _route(lines):
             return ' '.join(r)
     return ''
 
+def _scan_coordinate_kinds(lines):
+    """Read named coordinates from their positions in the echoed Gaussian Z-matrix."""
+    kinds = {}
+    for index, line in enumerate(lines):
+        if "Symbolic Z-matrix:" not in line:
+            continue
+        for row in lines[index + 1:]:
+            if "Variables:" in row or "Constants:" in row or not row.strip():
+                break
+            fields = row.split()
+            if not re.fullmatch(r"[A-Za-z][A-Za-z0-9]*", fields[0]):
+                continue
+            for kind, place in zip(("R", "A", "D"), (2, 4, 6)):
+                if len(fields) > place and fields[place-1].isdigit() and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", fields[place]):
+                    kinds.setdefault(fields[place], set()).add(kind)
+    return {name: next(iter(values)) for name, values in kinds.items() if len(values) == 1}
+
+
 def parse_output(text,name,sha):
     # Internal Link1 continuation boundaries are real job boundaries, not every
     # "Entering Link 1" executable invocation within a Gaussian job.
@@ -122,6 +140,7 @@ def parse_output(text,name,sha):
                 data=cclib.parser.Gaussian(StringIO(job),loglevel=50).parse()
         except Exception as exc: raise GeometryError(f'cclib could not parse job {job_index}: {type(exc).__name__}: {exc}') from exc
         if not hasattr(data,'atomcoords') or not hasattr(data,'atomnos'): raise GeometryError('cclib found no atomic Cartesian geometry')
+        coordinate_kinds=_scan_coordinate_kinds(lines) if kind.endswith('Scan') else {}
         raw=[];scfs=[]
         for line_index,line in enumerate(lines):
             if re.search(r'(Standard|Input|Z-Matrix) orientation:',line):
@@ -194,6 +213,8 @@ def parse_output(text,name,sha):
                         meta['scan_energy_eV']=float(scanenergies[pi])
                     if scancoords is None or len(scancoords)!=total:
                         notes.append('cclib scancoords incomplete; endpoint identified by official optstatus, printed convergence and explicit scan point, not by zipping summary arrays.')
+            if coordinate_kinds:
+                meta['scan_coordinate_kinds']=coordinate_kinds
             frames.append((pos if pos>=0 else len(lines)+idx,_frame(coords,data.atomnos,sha,name,job_index,idx,kind,energy_value=ev,energy_unit=unit,convergence_status=state,scan_coordinate=coordinate,irc_direction=iteration_direction,metadata=meta)))
         if kind=='IRC':
             # cclib 1.8.1 atomcoords contains predictor/corrector inputs, not all

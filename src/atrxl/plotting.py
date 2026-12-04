@@ -22,8 +22,11 @@ def segmented_line(x, y, segments):
 
 
 def interactive(x,series,xlabel,title,*,ylabel="Pair weight / contrast (electrons²)",
-                styles=None,markers=(),subtitle="",segments=None,x_limits=None):
+                styles=None,markers=(),subtitle="",segments=None,x_limits=None,shade=None):
     fig=go.Figure()
+    if shade:
+        fig.add_vrect(x0=shade[0], x1=shade[1], fillcolor="#8d98aa", opacity=.20, line_width=0,
+                      layer="below", annotation_text="Outside physical limit", annotation_position="top left")
     for label,y in series.items():
         xs, ys, isolated = segmented_line(x, y, (segments or {}).get(label))
         options = {}
@@ -47,8 +50,10 @@ def interactive(x,series,xlabel,title,*,ylabel="Pair weight / contrast (electron
 
 
 def png(x,series,xlabel,title,*,ylabel="Pair weight / contrast (electrons²)",
-        styles=None,markers=(),subtitle="",segments=None,x_limits=None):
+        styles=None,markers=(),subtitle="",segments=None,x_limits=None,shade=None):
     fig,ax=plt.subplots(figsize=(8,4.5),layout="constrained")
+    if shade:
+        ax.axvspan(*shade, color="#8d98aa", alpha=.20, label="Outside physical limit")
     for label,y in series.items():
         style = (styles or {}).get(label, {})
         xs, ys, isolated = segmented_line(x, y, (segments or {}).get(label))

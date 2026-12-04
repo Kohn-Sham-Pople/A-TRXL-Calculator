@@ -63,7 +63,7 @@ def test_comparison_overlays_use_same_grids_and_link_exports(output, variable):
     )
     assert meta["primary_source"] == "NIST"
     assert meta["comparison_sources"] == ["Henke", "XrayDB"]
-    assert meta["scan_variable"] == variable and meta["calculator_version"] == "2.0.2"
+    assert meta["scan_variable"] == variable and meta["calculator_version"] == "2.0.3"
     assert meta["source_failures"] == {}
     assert frame.source.unique().tolist() == ["NIST", "Henke", "XrayDB"]
     if variable == "q":
@@ -162,7 +162,7 @@ def test_both_and_q_overlay_match_separate_energy_curves():
     for variable in ("Efar", "Enear"):
         expected, _ = run_calculation(
             ("Br", "Br"), "Default", "ΔW", POINT, "XrayDB", ("Henke", "NIST"),
-            variable=variable, bounds=BOUNDS[variable], compare=True,
+            variable=variable, bounds=BOUNDS[variable], compare=True, restrict_physical=True,
         )
         pd.testing.assert_frame_equal(results[variable][0].drop(columns="calculation_id"),
                                       expected.drop(columns="calculation_id"))

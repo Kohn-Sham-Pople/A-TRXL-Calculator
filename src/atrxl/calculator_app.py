@@ -6,6 +6,8 @@ from .calculator import (
     SCAN_COLUMNS, SOURCE_LABELS, Y_COLUMNS, edge_label, edge_offset, run_calculation,
 )
 from .element_selector import element_selector
+from .feasibility import RESTRICTION_LABEL, accessible, minimum_energy
+from .feasibility_app import good, show_accessibility, show_q_range
 from .export import csv_bytes, json_bytes, results_json
 from .plotting import interactive, png
 from .sources import SOURCES, pair_domain, pair_edges, source_availability
@@ -190,10 +192,10 @@ def show_scan(frame, metadata, title, xlabel, prefix, conditions):
         for edge in metadata["nominal_absorption_edges"]
         if variable != "q" and grid[0] <= edge["energy_keV"] <= grid[-1]
     ]
-    if series or markers or "scan_status" in frame:
+    if series or markers or "scan_status" in frame or metadata.get("physical_shading"):
         options = {
             "ylabel": f"{output} (electrons²)", "styles": styles, "markers": markers, "subtitle": conditions,
-            "segments": segments,
+            "segments": segments, "shade": metadata.get("physical_shading"),
             "x_limits": (grid[0], grid[-1]) if variable != "q" else None,
         }
         st.plotly_chart(interactive(grid, series, xlabel, plot_title, **options), width="stretch", key=f"{prefix}_plot")
@@ -220,6 +222,10 @@ def show_result(frame, metadata):
         show_scan(frame, metadata, title, xlabel, prefix, conditions)
     elif variable is None and not frame.empty:
         show_point(frame, metadata)
+    physical = metadata.get("physical_feasibility")
+    if physical and physical["inaccessible_indices"]:
+        status = "excluded" if physical["restrict_physical"] else "evaluated where source-supported"
+        st.caption(f"Outside the theoretical physical limit · {len(physical['inaccessible_indices'])} point(s) · {status}")
     downloads(frame, metadata, prefix)
     show_notes(metadata)
 
@@ -275,6 +281,9 @@ def render_calculator():
     if offset:
         offset_column.caption(offset)
 
+    conditions = {"E": energy} if output == "W" else {"Enear": energy, "Efar": far}
+    show_accessibility(q, conditions)
+    restrict = st.checkbox(RESTRICTION_LABEL, value=True, key="atomic_restrict_physical")
     compare = st.checkbox("Enable Source Comparison", key="enable_comparison")
     comparisons = ()
     if compare:
@@ -300,11 +309,16 @@ def render_calculator():
     elif variables == ("Efar",):
         retain_hidden_values("emin", "emax")
     scans = {}
+    if enable_energy and q is not None and q >= 0:
+        st.caption(f"Minimum energy at fixed q: {minimum_energy(q):.6g} keV")
     for variable in variables:
         bounds = energy_bounds(variable, enable_energy)
         if enable_energy:
             scans[variable] = bounds
             st.caption(f"Fixed {fixed_conditions(point, variable)}")
+            fixed_energy = far if variable == "Enear" else energy if variable == "Efar" else None
+            if good(fixed_energy) and q is not None and not accessible(q, fixed_energy):
+                st.caption(f"{variable} Scan · fixed energy is outside the physical limit for this q.")
 
     st.divider()
     st.header("3 — q Scan")
@@ -317,11 +331,12 @@ def render_calculator():
         scans["q"] = (qlo, qhi, qstep)
         st.caption(f"Fixed {fixed_conditions(point, 'q')}")
 
-    signature = (pair, source, domain_mode, output, tuple(point.items()), compare, comparisons, tuple(scans.items()))
+    show_q_range(qlo, qhi, conditions, domain_mode, key="qhi", enabled=enable_q)
+    signature = (pair, source, domain_mode, output, tuple(point.items()), compare, comparisons, tuple(scans.items()), restrict)
     if st.button("Calculate", type="primary", key="calculate"):
         results = {
             variable: run_calculation(
-                pair, domain_mode, output, point, source, comparisons, variable=variable, bounds=bounds, compare=compare
+                pair, domain_mode, output, point, source, comparisons, variable=variable, bounds=bounds, compare=compare, restrict_physical=restrict
             )
             for variable, bounds in {None: (), **scans}.items()
         }

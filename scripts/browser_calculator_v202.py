@@ -8,13 +8,14 @@ import re
 from playwright.sync_api import expect, sync_playwright
 
 URL = os.environ.get("ATRXL_APP_URL", "http://127.0.0.1:8504")
+APP_VERSION = os.environ.get("ATRXL_APP_VERSION", "2.0.2")
 
 
 def new_page(browser, errors):
     page = browser.new_page(viewport={"width": 1440, "height": 1050}, accept_downloads=True)
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(URL, wait_until="networkidle")
-    expect(page.get_by_role("heading", name="A-TRXL Calculator v2.0.2")).to_be_visible()
+    expect(page.get_by_role("heading", name=f"A-TRXL Calculator v{APP_VERSION}")).to_be_visible()
     return page
 
 
@@ -43,7 +44,7 @@ def download(page, label):
 
 
 def set_number(page, name, value):
-    number = page.get_by_label(name, exact=True)
+    number = page.get_by_label(name, exact=True).last
     number.fill(value)
     number.press("Enter")
     expect(number).to_have_value(re.compile(rf"^{re.escape(value)}0*$"))

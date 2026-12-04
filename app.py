@@ -12,7 +12,7 @@ st.set_page_config(page_title=f'A-TRXL Calculator v{__version__}', page_icon='�
 st.title(f'A-TRXL Calculator v{__version__}')
 st.caption('Neutral atoms • Physical q (Å⁻¹) • Photon energy (keV) • Pair coefficients (electrons²)')
 page = st.sidebar.radio(
-    'Workspace', ['Home', 'Calculator', 'About / Scientific Notes', 'Debye Scattering & Double Difference'],
+    'Workspace', ['Home', 'Calculator', 'Debye Scattering & Double Difference', 'About / Scientific Notes'],
     index=1, key='page',
 )
 
@@ -29,6 +29,8 @@ elif page=='About / Scientific Notes':
     st.write('Common f0: XrayDB/Waasmaier–Kirfel neutral-atom parameterization evaluated at physical q/(4π). Both selected atoms use the selected source anomalous factors. Henke/NIST full f1 is converted to f′ by subtracting each atomic Z. Imaginary terms and complex conjugation are retained; no Debye factor 2 or structural sinc kernel is included.')
     st.write('Default numerical input domain: q=0.2–6 Å⁻¹ (plus q=0 diagnostic), E=11.83–13.46 keV. Phase 1 research validation covers Br/C/O/H only. Expanded species have source-level tests, not Phase 1 physical validation. Neutral-atom near-edge predictions do not model chemical-state spectra or experimental uncertainty.')
     st.write('Full-source names Henke/NIST now mean both elements. Explicit Henke_Br_swap/NIST_Br_swap APIs preserve the historical Br-only comparisons. Enable Source Comparison in the Calculator to select these labeled legacy channels.')
+    st.write('The physical limit uses 180° elastic backscattering. Actual detector coverage depends on the instrument. Mathematical exploration can include inaccessible conditions with an explicit export flag.')
+    st.write('Molecular geometry uses declared atom ordering. Element labels cannot detect permutations between atoms of the same element.')
     st.write('Native XrayDB 4.5.8 f1 depends on spline extent. Historical Br/C/O/H within 11.83–13.46 keV retain Phase 1 endpoint anchors. Other energies/species use scalar native API. See validation report for numerical boundaries and provenance.')
     for source in SOURCES:
         with st.expander(SOURCE_LABELS[source]+' supported species'):
