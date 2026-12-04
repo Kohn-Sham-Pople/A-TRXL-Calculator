@@ -1,13 +1,13 @@
-# A-TRXL Calculator v2.0.0 — Debye Scattering & Double Difference
+# A-TRXL Calculator v2.0.1
 
-기존 Single-point W/ΔW, Energy Scan, q Scan, Source Comparison을 유지하고,
-Gaussian molecular geometries에서 coherent Debye intensity와 pump-on/off
-four-intensity double difference를 계산하는 독립 모듈 및 GUI workspace를 추가했습니다.
-**Source factors는 neutral independent atoms이며, 실험 intensity calibration·SNR·photochemical dynamics 모델은 아닙니다.**
+Calculator에서 Single-point W/ΔW, 독립적인 Efar/Enear 및 q Scan, 소스 비교를 실행합니다.
+Debye Scattering & Double Difference에서는 Gaussian molecular geometries를 사용해
+coherent Debye intensity와 noise-free four-intensity double difference를 계산합니다.
+두 워크스페이스의 산란 인자는 neutral independent atom 모델을 사용합니다.
 
 ## Windows / Anaconda Prompt 설치
 
-GitHub의 `atrxl-calculator-v2.0` development branch를 선택해 내려받거나 clone한 뒤,
+GitHub의 `atrxl-calculator-v2.0.1` branch를 선택해 내려받거나 clone한 뒤,
 `app.py`가 있는 경로에서 실행합니다. 공백·Unicode·OneDrive 경로는 따옴표로 묶으세요.
 
 ```bat
@@ -17,24 +17,49 @@ conda activate atrxl-v2
 python -m pip install -r requirements.txt
 python -m pip install --no-deps -e .
 python -m pip check
-streamlit run app.py
+python -m streamlit run app.py
 ```
 
 일반 local desktop에서 Streamlit이 브라우저를 엽니다. 자동으로 열리지 않으면 터미널의
 Local URL을 여세요. 종료는 Ctrl+C입니다. 업데이트 후에는 실행 중인 서버를 종료하고 다시 실행합니다.
-포트 충돌은 `streamlit run app.py --server.port 8503`으로 해결할 수 있습니다.
+포트 충돌은 `python -m streamlit run app.py --server.port 8503`으로 해결할 수 있습니다.
 
-실제 테스트 환경은 **Linux / Python 3.12.14**입니다. Windows 실행 또는 Python 3.14.6 실행을
-검증했다고 주장하지 않습니다. cclib 1.8.1, mpmath 1.4.1, periodictable 2.1.0을 추가했으며
-XrayDB 4.5.8, 기존 atomic source tables/provenance/Phase 1 reference는 유지합니다.
+v2.0.1 테스트 환경은 Linux / Python 3.12.14입니다. Windows에서의 실행 검증은 별도로 필요합니다.
+Windows Conda 환경 이름과 실행 명령은 위와 같습니다. 의존성 버전과 XrayDB 4.5.8,
+기존 atomic source tables 및 Phase 1 reference를 유지합니다.
 
-## Atomic workspaces (v1.1 유지)
+## Calculator 사용법
 
-Calculator에서 source별 92종 neutral elements, A/B 선택, distinct W/ΔW mode,
-독립적인 Energy/q Scan 및 CSV/JSON/PNG 다운로드를 계속 사용할 수 있습니다.
-Source Comparison은 full Henke/NIST 및 명시적 legacy Br-only 비교를 유지합니다.
-기존 domain/no-extrapolation policy와 q/(4π) 규칙을 변경하지 않았습니다.
-상세 atomic 사용법: [보존한 v1.1 안내](docs/Atomic_Workspaces_v1_1.md).
+1. **1 — Single-point Calculation**에서 두 원소, primary data source, domain 및 W/ΔW를 선택합니다.
+   ΔW는 W(q, Enear) − W(q, Efar)입니다. 상대 변화율은 100 × ΔW / W_far이며,
+   |W_far| ≤ 10⁻¹² e²이면 정의되지 않은 값으로 내보냅니다.
+2. 선택한 원소의 XrayDB nominal K, L1, L2, L3 edge가 입력 위에 표시됩니다.
+   **Show all absorption edges**에서 다른 shell과 offset 기준 edge를 확인할 수 있습니다.
+   Enear 또는 W의 E 아래에 edge까지의 간격과 방향을 eV로 표시합니다.
+3. **Enable Source Comparison**으로 모든 활성 계산에 소스 비교를 적용합니다.
+   primary source는 자동으로 포함됩니다. Full Henke/NIST는 두 원소의 anomalous factors를
+   모두 교체합니다. **Phase 1 legacy** 채널은 Br만 교체합니다.
+4. **2 — Energy Scan**을 켜면 ΔW의 **Enear**는 q와 Efar를 고정하고,
+   **Efar**는 q와 Enear를 고정합니다. **Both**는 별도의 160점 곡선 두 개를 만듭니다.
+   W 모드는 q를 고정하고 E를 스캔합니다. 범위 안의 nominal edges는 그래프에 점선으로 표시됩니다.
+5. **3 — q Scan**은 물리적 q (Å⁻¹)를 스캔하며 Single-point의 에너지를 사용합니다.
+6. **Calculate**를 누르면 계산별로 결과가 표시됩니다. 소스별 곡선은 같은 입력 grid에 겹쳐 표시됩니다.
+   소스나 스캔이 실패하면 해당 사유를 결과 옆에 표시하고 가능한 결과를 유지합니다.
+   CSV 및 JSON은 표시된 소스의 수치와 calculation ID를 보존합니다.
+   metadata에는 provenance, 고정 변수, grid, edge 정보, 경고와 실패 사유가 포함됩니다.
+   스캔 그래프는 PNG로도 저장할 수 있습니다.
+
+### Atomic scientific notes
+
+Phase 1 검증 범위는 Br/C/O/H, E 11.83–13.46 keV, 물리적 q 0.20–6.00 Å⁻¹이며,
+q = 0은 해석적 forward-limit 진단입니다. Extended 모드에서 이 범위를 벗어난 계산은 수치 평가 상태로 표시됩니다.
+공통 f0는 XrayDB/Waasmaier–Kirfel에서 q/(4π)로 평가합니다. Neutral-atom near-edge
+predictions do not model chemical-state spectra or experimental uncertainty.
+
+**Domain details**에서 실제 소스별 에너지 envelope, usable bands 및 forbidden intervals를 확인합니다.
+XrayDB nominal atomic edges는 eV를 keV로 변환한 값입니다. NIST archive는 별도의 tabulated edge를
+제공하며, Henke bracket은 interpolation boundary를 표시합니다. 스캔과 고정 contrast energy는
+해당 소스의 허용 구간에 함께 있어야 합니다. Edge crossing과 extrapolation 검사는 계속 적용됩니다.
 
 ## Debye Scattering & Double Difference 사용법
 
@@ -133,14 +158,14 @@ python -m pytest -q -ra
 Phase 2 분할 archive는 `.z01`–`.z04`와 마지막 `.zip`을 같은 폴더에 두고 7-Zip 등으로
 압축을 풀어야 합니다. Linux에서는 `zip -s 0 original.zip --out joined.zip` 후 extraction할 수 있습니다.
 원본 `SHA256SUMS.txt`를 먼저 검증하며 reference generator를 실행해 원본을 덮어쓰지 마세요.
-Reference가 없는 fresh clone에서는 해당 external tests가 **명시적으로 SKIP**됩니다.
-그 실행을 full validation PASS로 해석하면 안 됩니다. 이번 작업의 실제 full run은 모든 reference가 있는 상태입니다.
+외부 reference가 없는 환경에서는 해당 테스트가 SKIP됩니다. 각 릴리스의 실제 실행 범위는 검증 보고서에 기록합니다.
 
 Frozen original Float64 outputs와 refined mp65 artifact는 별도 버전으로 유지합니다.
 새 engine은 144 mp65 curves ×292 q =42,048 values를 실제 재계산해 비교했으며,
 non-null L2 relative 1e−10 / near-zero absolute 1e−9 e² 기준을 유지했습니다.
 
-검증 보고서: [ATRXL_Calculator_v2_Validation.md](ATRXL_Calculator_v2_Validation.md).
+v2.0.1 검증은 [ATRXL_Calculator_v2_0_1_Validation.md](ATRXL_Calculator_v2_0_1_Validation.md)에 기록했습니다.
+기존 분자 엔진의 frozen-reference 검증은 [ATRXL_Calculator_v2_Validation.md](ATRXL_Calculator_v2_Validation.md)를 참조하세요.
 방법론: [Molecular_Methodology_v2.md](docs/Molecular_Methodology_v2.md).
 실제 로그: `results/v2.0/logs/`. 원본 Phase 1 및 v1.1 reports/logs는 그대로 보존되어 있습니다.
 

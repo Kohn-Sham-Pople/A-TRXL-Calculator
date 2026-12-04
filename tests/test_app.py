@@ -14,12 +14,13 @@ def test_calculator_and_invalid_inputs():
 
 def test_navigation_and_comparison():
     at=AppTest.from_file(str(APP),default_timeout=90).run()
-    at.sidebar.radio(key='page').set_value('Source Comparison').run()
+    assert 'Source Comparison' not in at.sidebar.radio(key='page').options
+    at.checkbox(key='enable_comparison').set_value(True).run()
     at.checkbox(key='enable_energy').set_value(True).run()
     at.checkbox(key='enable_q').set_value(True).run()
     at.button(key='calculate').click().run()
     assert not at.exception and not at.error
-    assert len(at.get('plotly_chart'))==3  # ΔW(E), ΔW(q), selected-source ΔW(q)
+    assert len(at.get('plotly_chart'))==2  # Each scan overlays its comparison curves
     at.sidebar.radio(key='page').set_value('About / Scientific Notes').run()
     assert not at.exception
     at.sidebar.radio(key='page').set_value('Home').run()
@@ -31,7 +32,7 @@ def test_extended_warning_and_source_domain_failure():
     at.number_input(key='q').set_value(7.)
     at.button(key='calculate').click().run()
     assert not at.error and not at.exception
-    assert any('Outside Phase 1 validated q-range' in w.value for w in at.warning)
+    assert any('Outside Phase 1 validated q-range' in w.value for w in at.caption)
     at.selectbox(key='data_source').set_value('NIST').run()
     at.number_input(key='near').set_value(1000.)
     at.button(key='calculate').click().run()

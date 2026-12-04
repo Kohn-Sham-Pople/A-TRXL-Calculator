@@ -22,7 +22,8 @@ under explicit `Henke_Br_swap`/`NIST_Br_swap` IDs; do not reintroduce implicit f
 The historical extent anchors apply to historical Br/C/O/H only; new native species
 use the native scalar API. New species have source-level tests, not Phase 1 research validation.
 Do not hard-code displayed domains: use source table/DB intersection and excluded bands.
-W uses one E and has no ΔW inputs/results; ΔW uses near-minus-far with fixed Efar in energy scans.
+W uses one E and has no ΔW inputs/results. ΔW uses near-minus-far and each
+energy scan fixes one of Efar or Enear.
 Energy/q scans are independent, OFF means no calculation, and controls rerun without
 numerical work until Calculate. Keep metadata and CSV/JSON/PNG mode-consistent.
 Full original tables and pinned source provenance are under data/sources/full with

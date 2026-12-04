@@ -3,6 +3,7 @@ import json
 from uuid import uuid4
 from datetime import datetime,timezone
 import numpy as np
+from . import __version__
 
 def normal(value):
     if isinstance(value,np.ndarray): return [normal(v) for v in value.tolist()]
@@ -14,7 +15,7 @@ def normal(value):
 
 def package_result(result):
     uid=str(uuid4());frame=result.table.copy();frame.insert(0,'calculation_id',uid)
-    meta={'calculation_id':uid,'calculator_version':'2.0.0','timestamp_utc':datetime.now(timezone.utc).isoformat(),**result.metadata}
+    meta={'calculation_id':uid,'calculator_version':__version__,'timestamp_utc':datetime.now(timezone.utc).isoformat(),**result.metadata}
     return frame,meta
 
 def json_export(frame,meta):
