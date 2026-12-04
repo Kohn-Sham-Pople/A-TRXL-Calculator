@@ -118,7 +118,11 @@ def check_keyboard(page):
 
 
 def check_scans(page):
-    select(page, "Domain mode", "Extended")
+    if APP_VERSION == "2.0.4":
+        expect(page.get_by_role("combobox", name="Domain mode", exact=True)).to_have_count(0)
+        expect(page.get_by_role("heading", name="Atomic Scattering & Contrast")).to_be_visible()
+    else:
+        select(page, "Domain mode", "Extended")
     page.get_by_text("Enable Source Comparison", exact=True).click()
     page.get_by_text("Enable Energy Scan", exact=True).click()
     select(page, "Scan variable", "Both")
@@ -155,6 +159,28 @@ def check_scans(page):
     return {"axes": axes, "invalid_points": invalid}
 
 
+def check_full_domain(page):
+    for name, symbol in (("A", "N"), ("B", "O")):
+        type_symbol(element(page, name), symbol, "Tab")
+        expect_edge(page, symbol)
+    set_number(page, "Efar (keV)", "0.35")
+    set_number(page, "Enear (keV)", "0.54")
+    set_number(page, "Physical q (Å⁻¹)", "6.231")
+    calculate = page.get_by_role("button", name="Calculate", exact=True)
+    calculate.click()
+    expect(page.get_by_text("Outside the theoretical elastic q–E limit", exact=True)).to_be_visible()
+    page.get_by_text("Restrict to physically accessible q–E combinations", exact=True).click()
+    calculate.click()
+    output = json.loads(download(page, "single_point JSON"))
+    assert output["metadata"]["mode"] == "Extended"
+    assert output["results"][0]["physically_accessible"] is False
+    page.get_by_text("Restrict to physically accessible q–E combinations", exact=True).click()
+    set_number(page, "Physical q (Å⁻¹)", "0.3")
+    calculate.click()
+    output = json.loads(download(page, "single_point JSON"))
+    assert output["results"][0]["physically_accessible"] is True
+
+
 def main():
     errors = []
     with sync_playwright() as playwright:
@@ -166,6 +192,11 @@ def main():
         page.close()
         page = new_page(browser, errors)
         scans = check_scans(page)
+        if APP_VERSION == "2.0.4":
+            page.close()
+            page = new_page(browser, errors)
+            check_full_domain(page)
+            scans["physical_on_off"] = True
         assert not errors, errors
         print(json.dumps({"chromium": browser.version, "keyboard": keyboard, "scans": scans, "page_errors": errors},
                          ensure_ascii=False))

@@ -3,13 +3,19 @@ import json
 import os
 from pathlib import Path
 import re
+from time import monotonic
 
-from playwright.sync_api import TimeoutError as BrowserTimeout, expect, sync_playwright
+from playwright.sync_api import Error as BrowserError, TimeoutError as BrowserTimeout, expect, sync_playwright
+from streamlit.proto.ForwardMsg_pb2 import ForwardMsg
 
 URL = os.environ.get("ATRXL_APP_URL", "http://127.0.0.1:8505")
 DATA = Path(os.environ.get("ATRXL_TEST_DATA", "/workspace/atrxl-v2-testdata")) / "public"
 SCREENSHOTS = os.environ.get("ATRXL_SCREENSHOTS")
-WORKSPACES = ["Home", "Calculator", "Debye Scattering & Double Difference", "About / Scientific Notes"]
+APP_VERSION = os.environ.get("ATRXL_APP_VERSION", "2.0.3")
+FULL_DOMAIN = APP_VERSION == "2.0.4"
+ATOMIC = "Atomic Scattering & Contrast" if FULL_DOMAIN else "Calculator"
+MOLECULAR = "Molecular Scattering & Contrast" if FULL_DOMAIN else "Debye Scattering & Double Difference"
+WORKSPACES = ["Home", ATOMIC, MOLECULAR, "About / Scientific Notes"]
 
 
 def combo(page, key):
@@ -46,6 +52,29 @@ def click_label(page, label):
     page.get_by_text(label, exact=True).click()
 
 
+def watch_reruns(page):
+    finished = []
+
+    def receive(payload):
+        if isinstance(payload, bytes):
+            msg = ForwardMsg.FromString(payload)
+            if msg.WhichOneof("type") == "script_finished":
+                finished.append(msg.script_finished)
+
+    page.on("websocket", lambda socket: socket.on("framereceived", receive))
+    page.atrxl_reruns = finished
+
+
+def change_role(page, group, label):
+    before = len(page.atrxl_reruns) if hasattr(page, "atrxl_reruns") else None
+    page.get_by_role("radiogroup", name=group).get_by_text(label, exact=True).click()
+    if before is not None:
+        deadline = monotonic() + 30
+        while len(page.atrxl_reruns) == before and monotonic() < deadline:
+            page.wait_for_timeout(50)
+        assert len(page.atrxl_reruns) > before, f"{label} rerun did not finish"
+
+
 def download(page, label):
     with page.expect_download() as pending:
         page.get_by_role("button", name=label, exact=True).click()
@@ -64,11 +93,11 @@ def scope(page, key):
     return page.locator(f".st-key-{key}").last
 
 
-def wait_marker(page, label, frame):
+def wait_marker(page, label, frame, timeout=30_000):
     page.wait_for_function(
         """([label,id]) => Array.from(document.querySelectorAll('.st-key-molecular_energy_panel .js-plotly-plot'))
             .at(-1)?.data?.some(t => t.name === label && t.customdata[0] === id)""",
-        arg=[label, frame],
+        arg=[label, frame], timeout=timeout,
     )
 
 
@@ -76,17 +105,23 @@ def click_geometry(page, index, label):
     section = scope(page, "molecular_energy_panel")
     plot = section.locator(".js-plotly-plot:has(.scatterlayer .points .point)").last
     point = plot.locator(".scatterlayer .trace").first.locator(".points .point").nth(index)
-    expect(point).to_be_visible()
-    frame = point.evaluate("el => el.closest('.js-plotly-plot').data[0].customdata[el.__data__.i]")
-    point.scroll_into_view_if_needed()
-    box = point.bounding_box()
-    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
-    page.mouse.move(x, y)
-    expect(plot.locator(".hoverlayer .hovertext").first).to_be_visible()
-    page.mouse.down()
-    page.mouse.up()
-    wait_marker(page, label, frame)
-    return frame
+    for attempt in range(3):
+        try:
+            frame, x, y = point.evaluate("""el => {
+                const graph = el.closest('.js-plotly-plot');
+                graph.scrollIntoView({block:'center'});
+                const b = el.getBoundingClientRect();
+                return [graph.data[0].customdata[el.__data__.i], b.x+b.width/2, b.y+b.height/2];
+            }""")
+            page.mouse.move(x - 8, y - 8)
+            page.mouse.move(x, y)
+            expect(plot.locator(".hoverlayer .hovertext").first).to_be_visible(timeout=2500)
+            page.mouse.click(x, y)
+            wait_marker(page, label, frame, timeout=3500)
+            return frame
+        except (BrowserError, AssertionError):
+            if attempt == 2:
+                raise
 
 
 def atom_point(plot, index):
@@ -160,8 +195,63 @@ def wait_path_curves(page, count):
     )
 
 
+def hover_path(page, frame_row, pair_label, filename):
+    chart = scope(page, "molecular_heatmap").locator(".js-plotly-plot").last
+    chart.evaluate("el => el.scrollIntoView({block:'center'})")
+    x, y = chart.evaluate("""(el, row) => {
+        const rect = el.getBoundingClientRect();
+        const trace = el._fullData[0], {xaxis,yaxis} = el._fullLayout;
+        return [rect.x + xaxis._offset + xaxis.d2p(trace.x[2]),
+                rect.y + yaxis._offset + yaxis.d2p(trace.y[row])];
+    }""", frame_row)
+    page.mouse.move(x, y)
+    tooltip = chart.locator(".hoverlayer .hovertext").last
+    for label in ("Scan point 5", re.compile(r"q: 0\.240* Å⁻¹"), "Scan coordinate:", "°", "Selected pair: " + pair_label,
+                  "Pair distance:", "Δr:", "D:"):
+        expect(tooltip).to_contain_text(label)
+    body = tooltip.text_content()
+    if SCREENSHOTS:
+        folder = Path(SCREENSHOTS)
+        folder.mkdir(parents=True, exist_ok=True)
+        chart.screenshot(path=folder / filename)
+    return body
+
+
+def check_path_hover(page, before, j):
+    from csv import DictReader
+    from io import StringIO
+    from math import isclose
+
+    chart = scope(page, "molecular_heatmap").locator(".js-plotly-plot").last
+    before_matrix = chart.evaluate("el => el.data[0].z")
+    pair = before["metadata"]["selected_pair"]
+    assert pair["selected_pair_indices"] == [12, j]
+    first = hover_path(page, 1, f"H(12)–{pair['selected_pair_elements'][1]}({j})", "heatmap-pair-before.png")
+    change_role(page, "Select atom", "Select atom i")
+    projected = atom_point(viewer(page, "off"), None)
+    new_i = max((k for k in range(len(projected)) if k not in (12, j)),
+                key=lambda k: min((projected[k][0]-x)**2+(projected[k][1]-y)**2
+                                  for i, (x, y) in enumerate(projected) if i != k))
+    click_atom(page, "off", new_i, "i")
+    wait_path_curves(page, 3)
+    after = json.loads(download(page, "Path results + frame mapping JSON"))
+    new_pair = after["metadata"]["selected_pair"]
+    assert new_pair["selected_pair_indices"] == [new_i, j]
+    second = hover_path(page, 1, f"{new_pair['selected_pair_elements'][0]}({new_i})–"
+                        f"{new_pair['selected_pair_elements'][1]}({j})", "heatmap-pair-after.png")
+    assert first != second
+    assert chart.evaluate("el => el.data[0].z") == before_matrix
+    keys = ("frame_id", "q_Ainv", "D_e2")
+    assert [[r[k] for k in keys] for r in before["results"]] == [[r[k] for k in keys] for r in after["results"]]
+    csv = list(DictReader(StringIO(download(page, "Path results CSV").decode("utf-8-sig"))))
+    assert {int(row["selected_atom_i"]) for row in csv} == {new_i}
+    row = next(r for r in csv if r["original_point_identifier"] == "Scan point 5")
+    assert isclose(float(row["pair_distance_change_A"]), after["metadata"]["frames"][1]["pair_distance_change_A"])
+    print("Native heatmap hover, changed pair exports and identical D matrix verified", flush=True)
+
+
 def test_molecular(page):
-    expect(page.get_by_role("heading", name="A-TRXL Calculator v2.0.3")).to_be_visible()
+    expect(page.get_by_role("heading", name=f"A-TRXL Calculator v{APP_VERSION}")).to_be_visible()
     workspace = page.get_by_role("radiogroup", name="Workspace")
     expect(workspace.get_by_role("radio")).to_have_count(4)
     assert [label.strip() for label in workspace.locator("label").all_text_contents()] == WORKSPACES
@@ -180,7 +270,7 @@ def test_molecular(page):
         .at(-1)?.data?.[0]?.y?.[0] === 0""")
     off = click_geometry(page, 3, "OFF")
     expect(combo(page, "molecular_ref")).to_have_value("Scan point 4")
-    page.get_by_role("radiogroup", name="Select structure").get_by_text("Pump-on (Target)", exact=True).click()
+    change_role(page, "Select structure", "Pump-on (Target)")
     on = click_geometry(page, 6, "ON")
     expect(combo(page, "molecular_target")).to_have_value("Scan point 7")
     choose(page, "molecular_profile_unit", "kJ/mol")
@@ -199,7 +289,7 @@ def test_molecular(page):
 
     click_atom(page, "off", 12, "i")
     initial_distances = page.get_by_test_id("stMetricValue").all_text_contents()
-    click_label(page, "Select atom j")
+    change_role(page, "Select atom", "Select atom j")
     expect(page.get_by_role("radio", name="Select atom j")).to_be_checked()
     projected = atom_point(viewer(page, "on"), None)
     # Choose a visually separated marker so the test does not click an occluded atom.
@@ -233,7 +323,11 @@ def test_molecular(page):
 
     choose(page, "molecular_target_element", "C")
     expect(page.get_by_text(re.compile("C nominal edges"))).to_be_visible()
-    choose(page, "molecular_mode", "Extended")
+    if FULL_DOMAIN:
+        expect(page.get_by_role("combobox", name="Molecular domain mode")).to_have_count(0)
+        expect(page.get_by_role("heading", name=MOLECULAR, exact=True)).to_be_visible()
+    else:
+        choose(page, "molecular_mode", "Extended")
     number(page, "Molecular Enear (keV)", .54)
     number(page, "Molecular Efar (keV)", .35)
     number(page, "qmax (Å⁻¹)", .6)
@@ -263,6 +357,11 @@ def test_molecular(page):
     path.click()
     expect(scope(page, "molecular_heatmap")).to_be_visible(timeout=90_000)
     wait_path_curves(page, 13)
+    if FULL_DOMAIN:
+        all_points = json.loads(download(page, "Path results + frame mapping JSON"))
+        assert [f["original_point_identifier"] for f in all_points["metadata"]["frames"]] == [
+            f"Scan point {n}" for n in range(1, 14)
+        ]
     capture(scope(page, "molecular_heatmap"), "path-heatmap.png")
     click_label(page, "Selected range")
     path_download = page.get_by_role("button", name="Path results + frame mapping JSON", exact=True)
@@ -273,16 +372,23 @@ def test_molecular(page):
     wait_path_curves(page, 3)
     range_result = json.loads(download(page, "Path results + frame mapping JSON"))
     assert len(range_result["metadata"]["frames"]) == 3
+    if FULL_DOMAIN:
+        assert [f["original_point_identifier"] for f in range_result["metadata"]["frames"]] == [
+            f"Scan point {n}" for n in (1, 2, 3)
+        ]
     click_label(page, "Custom points")
     expect(path_download).to_have_count(0)
-    choose(page, "molecular_path_custom", "Scan point 5")
-    page.keyboard.press("Escape")
+    custom_points = (1, 5, 10) if FULL_DOMAIN else (5,)
+    for n in custom_points:
+        choose(page, "molecular_path_custom", f"Scan point {n}")
+        page.keyboard.press("Escape")
     expect(path).to_be_enabled()
     path.click()
-    wait_path_curves(page, 1)
+    wait_path_curves(page, len(custom_points))
     custom = json.loads(download(page, "Path results + frame mapping JSON"))
-    assert len(custom["metadata"]["frames"]) == 1
-    assert custom["metadata"]["frames"][0]["point"] == "Scan point 5"
+    assert [f["point"] for f in custom["metadata"]["frames"]] == [f"Scan point {n}" for n in custom_points]
+    if FULL_DOMAIN:
+        check_path_hover(page, custom, j)
     assert custom["metadata"]["reference_frame_id"] == off
     assert b"missing_point_reason" in download(page, "Path results CSV")
 
@@ -304,6 +410,7 @@ def main():
             args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
         )
         page = browser.new_page(viewport={"width": 1450, "height": 1100}, accept_downloads=True)
+        watch_reruns(page)
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(URL, wait_until="networkidle")

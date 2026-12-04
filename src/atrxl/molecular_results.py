@@ -215,9 +215,6 @@ def render(result, profile, selection):
             plot(q, {label: table[col].to_numpy(dtype=float) for label, col in quantities.items()}, title,
                  ylabel, shade, f"molecular_{title}")
     warnings = dict.fromkeys(w for info in meta.get("calculation_details", {}).values() for w in info.get("warnings", []))
-    for warning in warnings:
-        if warning.startswith(("Outside Phase 1", "Expanded species")):
-            st.caption(warning)
     with st.expander("Calculation notes"):
         for warning in warnings:
             st.caption(warning)

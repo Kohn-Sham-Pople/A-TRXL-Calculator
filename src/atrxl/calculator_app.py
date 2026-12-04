@@ -11,7 +11,7 @@ from .feasibility_app import good, show_accessibility, show_q_range
 from .export import csv_bytes, json_bytes, results_json
 from .plotting import interactive, png
 from .sources import SOURCES, pair_domain, pair_edges, source_availability
-from .validation import CalculationError
+from .validation import CalculationError, WORKSPACE_DOMAIN
 
 MAJOR_SHELLS = ("K", "L1", "L2", "L3")
 SCAN_LABELS = {
@@ -68,8 +68,7 @@ def show_absorption_edges(pair, edges):
 def show_domain_details(pair, sources):
     with st.expander("Domain details"):
         st.caption(
-            "Phase 1 validation covers Br, C, O and H at 11.83–13.46 keV and physical q of "
-            "0.20–6.00 Å⁻¹. q = 0 is an analytical diagnostic. Extended mode permits numerical exploration."
+            "See About / Scientific Notes for the historical Phase 1 validation range."
         )
         st.caption(
             "Scans use separate source bands. Fixed contrast energies are validated independently. "
@@ -127,7 +126,7 @@ def show_notes(metadata):
                 st.caption(f"{source} · {bands} evaluated segment(s) · {missing} unsupported grid point(s)")
     warnings = list(dict.fromkeys(warning for item in calculations for warning in item.get("warnings", ())))
     for warning in warnings:
-        if warning.startswith(("Outside Phase 1", "Expanded species", "q=0")):
+        if warning.startswith("q=0"):
             st.caption(warning)
     with st.expander("Calculation notes and metadata"):
         for warning in warnings:
@@ -238,8 +237,10 @@ def retain_hidden_values(*keys):
 
 
 def render_calculator():
-    st.header("1 — Single-point Calculation")
-    a, b, c, d = st.columns(4)
+    st.header("Atomic Scattering & Contrast")
+    st.caption("Calculate atomic scattering factors, pair weights and anomalous contrast.")
+    st.subheader("1 — Single-point Calculation")
+    a, b, c = st.columns(3)
     source = c.selectbox("Data source", SOURCES, format_func=SOURCE_LABELS.get, key="data_source")
     try:
         availability = source_availability(source)
@@ -255,7 +256,6 @@ def render_calculator():
         with column:
             atoms.append(element_selector(label, elements, key=key))
     pair = tuple(atoms)
-    domain_mode = d.selectbox("Domain mode", ["Default", "Extended"], key="domain_mode")
     edges = pair_edges(pair, "XrayDB")
     offset_edges = show_absorption_edges(pair, edges)
     with st.expander("Data source details"):
@@ -331,12 +331,12 @@ def render_calculator():
         scans["q"] = (qlo, qhi, qstep)
         st.caption(f"Fixed {fixed_conditions(point, 'q')}")
 
-    show_q_range(qlo, qhi, conditions, domain_mode, key="qhi", enabled=enable_q)
-    signature = (pair, source, domain_mode, output, tuple(point.items()), compare, comparisons, tuple(scans.items()), restrict)
+    show_q_range(qlo, qhi, conditions, key="qhi", enabled=enable_q)
+    signature = (pair, source, output, tuple(point.items()), compare, comparisons, tuple(scans.items()), restrict)
     if st.button("Calculate", type="primary", key="calculate"):
         results = {
             variable: run_calculation(
-                pair, domain_mode, output, point, source, comparisons, variable=variable, bounds=bounds, compare=compare, restrict_physical=restrict
+                pair, WORKSPACE_DOMAIN, output, point, source, comparisons, variable=variable, bounds=bounds, compare=compare, restrict_physical=restrict
             )
             for variable, bounds in {None: (), **scans}.items()
         }

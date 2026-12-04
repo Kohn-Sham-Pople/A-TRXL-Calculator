@@ -4,6 +4,8 @@ import xraydb
 ELEMENTS = ("Br", "C", "O", "H")
 PAIRS = tuple(f"{a}-{b}" for i,a in enumerate(ELEMENTS) for b in ELEMENTS[i:])
 MAX_POINTS = 10000
+# The workspace uses the full numerical domain. Python benchmark defaults stay historical.
+WORKSPACE_DOMAIN = "Extended"
 class CalculationError(ValueError):
     pass
 

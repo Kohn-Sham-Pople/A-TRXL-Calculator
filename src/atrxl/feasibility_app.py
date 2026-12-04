@@ -20,25 +20,21 @@ def show_accessibility(q, energies):
     st.caption(LIMIT_NOTE)
 
 
-def show_q_range(lo, hi, energies, mode, *, key, enabled=True):
+def show_q_range(lo, hi, energies, *, key, enabled=True):
     if not good(*energies.values()):
         return
     common = min(float(q_max(e)) for e in energies.values())
-    allowed = min(common, 6.) if mode == "Default" else common
-    candidate = allowed if allowed >= .2 or mode == "Extended" else 0.
     if enabled and lo is not None and hi is not None:
         status = ("Invalid q range" if lo < 0 or hi < lo else
                   "Fully accessible" if accessible(hi, *energies.values()) else
                   "Partly accessible" if accessible(lo, *energies.values()) else "Outside physical limit")
         st.caption(f"Maximum common q: {common:.6g} Å⁻¹ · {status}")
-    if mode == "Default":
-        st.caption(f"Default upper bound: {allowed:.6g} Å⁻¹ · q = 0 or 0.20–6.00 Å⁻¹")
 
     def set_maximum():
-        st.session_state[key] = candidate
+        st.session_state[key] = common
 
-    below_minimum = lo is not None and lo > candidate
+    below_minimum = lo is not None and lo > common
     if enabled and below_minimum:
         st.caption("Lower qmin to use the accessible maximum.")
     st.button("Use maximum accessible q", on_click=set_maximum, key=f"{key}_max",
-              disabled=not enabled or below_minimum)
+              disabled=not enabled or below_minimum or not np.isfinite(common))

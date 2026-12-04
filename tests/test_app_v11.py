@@ -12,7 +12,6 @@ def app(): return AppTest.from_file(str(APP),default_timeout=90).run()
 def test_dynamic_source_element_domains_before_calculate(source):
     at=app()
     at.selectbox(key='data_source').set_value(source).run()
-    at.selectbox(key='domain_mode').set_value('Extended').run()
     for element in ['H','Fe','U']:
         at.session_state['element_a']=element
         at.session_state['element_b']='H'

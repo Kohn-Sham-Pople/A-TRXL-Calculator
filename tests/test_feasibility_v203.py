@@ -177,7 +177,6 @@ def test_profile_excludes_raw_or_incompatible_energy_and_keeps_branch_identity()
 def test_gui_default_physical_limit_and_maximum_button():
     at = AppTest.from_file(str(ROOT/"app.py"),default_timeout=90).run()
     assert at.checkbox(key="atomic_restrict_physical").value
-    at.selectbox(key="domain_mode").set_value("Extended").run()
     at.session_state["element_a"], at.session_state["element_b"] = PAIR
     at.number_input(key="far").set_value(.35)
     at.number_input(key="near").set_value(.54)

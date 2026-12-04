@@ -63,7 +63,7 @@ def test_comparison_overlays_use_same_grids_and_link_exports(output, variable):
     )
     assert meta["primary_source"] == "NIST"
     assert meta["comparison_sources"] == ["Henke", "XrayDB"]
-    assert meta["scan_variable"] == variable and meta["calculator_version"] == "2.0.3"
+    assert meta["scan_variable"] == variable and meta["calculator_version"] == "2.0.4"
     assert meta["source_failures"] == {}
     assert frame.source.unique().tolist() == ["NIST", "Henke", "XrayDB"]
     if variable == "q":
@@ -192,7 +192,6 @@ def test_both_and_q_overlay_match_separate_energy_curves():
 
 def test_partial_source_failure_does_not_hide_point_or_q_scan():
     at = app()
-    at.selectbox(key="domain_mode").set_value("Extended")
     at.checkbox(key="enable_comparison").set_value(True)
     at.checkbox(key="enable_energy").set_value(True)
     at.checkbox(key="enable_q").set_value(True).run()
@@ -218,7 +217,6 @@ def test_absorption_display_and_segmented_scan_marker_before_and_after_calculate
     at.session_state["element_b"] = "H"
     at.run()
     assert any(c.value == "H nominal edges · K 0.0136 keV" for c in at.caption)
-    at.selectbox(key="domain_mode").set_value("Extended")
     at.checkbox(key="enable_energy").set_value(True).run()
     at.number_input(key="emax").set_value(13.50)
     results = calculate_ui(at)
@@ -235,7 +233,6 @@ def test_absorption_display_and_segmented_scan_marker_before_and_after_calculate
 
 def test_clean_warnings_and_input_signature_for_comparison():
     at = app()
-    at.selectbox(key="domain_mode").set_value("Extended").run()
     assert not at.warning
     initial = calculate_ui(at)[None][1]
     assert not any("Outside Phase 1" in c.value for c in at.caption)
@@ -250,7 +247,6 @@ def test_clean_warnings_and_input_signature_for_comparison():
     at.radio(key="calculation_mode").set_value("W").run()
     assert not at.get("download_button") and not any(w.key == "scan_variable" for w in at.selectbox)
     assert any("24 eV below nominal Br K-edge" in c.value for c in at.caption)
-    at.selectbox(key="domain_mode").set_value("Default")
-    at.number_input(key="q").set_value(7.)
+    at.number_input(key="q").set_value(-1.)
     calculate_ui(at)
-    assert any("Default domain" in e.value for e in at.error)
+    assert any("nonnegative" in e.value for e in at.error)

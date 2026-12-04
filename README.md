@@ -1,13 +1,13 @@
-# A-TRXL Calculator v2.0.3
+# A-TRXL Calculator v2.0.4
 
-Calculator에서 Single-point W/ΔW, 독립적인 Efar/Enear 및 q Scan, 소스 비교를 실행합니다.
-Debye Scattering & Double Difference에서는 Gaussian molecular geometries를 사용해
+Atomic Scattering & Contrast에서 Single-point W/ΔW, 독립적인 Efar/Enear 및 q Scan, 소스 비교를 실행합니다.
+Molecular Scattering & Contrast에서는 Gaussian molecular geometries를 사용해
 coherent Debye intensity와 noise-free four-intensity double difference를 계산합니다.
 두 워크스페이스의 산란 인자는 neutral independent atom 모델을 사용합니다.
 
 ## Windows / Anaconda Prompt 설치
 
-GitHub의 `atrxl-calculator-v2.0.3` branch를 선택해 내려받거나 clone한 뒤,
+GitHub의 `atrxl-calculator-v2.0.4` branch를 선택해 내려받거나 clone한 뒤,
 `app.py`가 있는 경로에서 실행합니다. 공백·Unicode·OneDrive 경로는 따옴표로 묶으세요.
 
 ```bat
@@ -24,14 +24,14 @@ python -m streamlit run app.py
 Local URL을 여세요. 종료는 Ctrl+C입니다. 업데이트 후에는 실행 중인 서버를 종료하고 다시 실행합니다.
 포트 충돌은 `python -m streamlit run app.py --server.port 8503`으로 해결할 수 있습니다.
 
-v2.0.3 테스트 환경은 Linux / Python 3.12.14입니다. Windows에서의 실행 검증은 별도로 필요합니다.
+v2.0.4 테스트 환경은 Linux / Python 3.12.14입니다. Windows에서의 실행 검증은 별도로 필요합니다.
 Windows Conda 환경 이름과 실행 명령은 위와 같습니다. 의존성 버전과 XrayDB 4.5.8,
 기존 atomic source tables 및 Phase 1 reference를 유지합니다.
 원소 선택기는 패키지에 포함된 HTML, CSS, JavaScript를 사용하며 별도 frontend 빌드가 필요 없습니다. 분자 그래프의 클릭 연결 자산도 같은 패키지에 포함됩니다.
 
-## Calculator 사용법
+## Atomic Scattering & Contrast 사용법
 
-1. **1 — Single-point Calculation**에서 두 원소, primary data source, domain 및 W/ΔW를 선택합니다.
+1. **1 — Single-point Calculation**에서 두 원소, primary data source 및 W/ΔW를 선택합니다.
    **Element A/B**에 원소 기호를 입력한 뒤 Enter 또는 Tab으로 확정할 수 있습니다.
    대소문자와 앞뒤 공백은 무시하며, Tab은 확정 후 다음 입력으로 이동합니다.
    목록에서 마우스로 선택하거나 화살표 키로 탐색할 수도 있습니다.
@@ -50,7 +50,7 @@ Windows Conda 환경 이름과 실행 명령은 위와 같습니다. 의존성 �
    W 모드는 q를 고정하고 E를 스캔합니다. 범위 안의 nominal edges는 그래프에 점선으로 표시됩니다.
    소스별 유효 구간만 별도로 평가하며 edge나 forbidden gap을 가로질러 그래프 선을 연결하지 않습니다.
 5. **3 — q Scan**은 물리적 q (Å⁻¹)를 스캔하며 Single-point의 에너지를 사용합니다.
-   **Use maximum accessible q**는 명시적으로 눌렀을 때 qmax를 변경하며 Default q 상한도 적용합니다.
+   **Use maximum accessible q**는 명시적으로 눌렀을 때 qmax를 이론적인 후방산란 상한으로 설정합니다.
 6. **Calculate**를 누르면 계산별로 결과가 표시됩니다. 소스별 곡선은 같은 입력 grid에 겹쳐 표시됩니다.
    소스나 스캔이 실패하면 해당 사유를 결과 옆에 표시하고 가능한 결과를 유지합니다.
    CSV 및 JSON은 표시된 소스의 수치와 calculation ID를 보존합니다.
@@ -62,7 +62,7 @@ Windows Conda 환경 이름과 실행 명령은 위와 같습니다. 의존성 �
 ### Atomic scientific notes
 
 Phase 1 검증 범위는 Br/C/O/H, E 11.83–13.46 keV, 물리적 q 0.20–6.00 Å⁻¹이며,
-q = 0은 해석적 forward-limit 진단입니다. Extended 모드에서 이 범위를 벗어난 계산은 수치 평가 상태로 표시됩니다.
+q = 0은 해석적 forward-limit 진단입니다. GUI에서는 전체 수치 입력 범위를 사용하며 이 범위 밖의 계산은 수치 탐색에 해당합니다.
 공통 f0는 XrayDB/Waasmaier–Kirfel에서 q/(4π)로 평가합니다. Neutral-atom near-edge
 predictions do not model chemical-state spectra or experimental uncertainty.
 
@@ -83,10 +83,10 @@ hc = 12.39841984 keV·Å입니다. 두 에너지 비교의 공통 상한은 두 
 두 GUI에서 **Restrict to physically accessible q–E combinations**를 기본으로 켭니다.
 Single-point의 접근 불가 조건은 계산을 차단합니다. 스캔에서는 요청 grid를 보존하고 접근 불가
 점의 결과를 비워 둡니다. 회색 음영은 이론적 한계를 벗어난 범위입니다. 제한을 끄면 수치 탐색이
-가능하며 비접근 점은 그래프와 exports에서 식별됩니다. Default/Extended 및 소스 검증은 별도로 적용됩니다.
-Python의 기존 산란 API는 수치 탐색 인터페이스를 유지합니다.
+가능하며 비접근 점은 그래프와 exports에서 식별됩니다. 소스별 에너지 범위와 보간 금지 구간은 독립적으로 적용됩니다.
+Python 산란 API에서는 과거 Default 및 Extended 검증 정책을 사용할 수 있습니다.
 
-## Debye Scattering & Double Difference 사용법
+## Molecular Scattering & Contrast 사용법
 
 1. Gaussian `.out`, `.log`, Cartesian `.gjf`/`.com`, 또는 `.xyz`를 업로드합니다.
    **Scan / IRC Explorer**에서 파일·job·branch별로 확인합니다. 기본 목록은 검증된 endpoint를 우선 표시합니다.
@@ -115,6 +115,9 @@ Python의 기존 산란 API는 수치 탐색 인터페이스를 유지합니다.
    현재 Pump-off를 고정하고 동일한 scattering 조건으로 각 Pump-on에서 D(q)를 계산합니다.
    검증된 좌표 또는 frame index의 heatmap과 CSV/JSON을 제공하며 프레임별 실패를 기록합니다.
    이 좌표는 정적 구조 경로를 나타냅니다.
+   Heatmap에 마우스를 올리면 원래 point 번호와 좌표, q, D 및 현재 3D 원자쌍의 거리와 Δr이 표시됩니다.
+   Δr은 해당 구조의 거리에서 고정 Pump-off 구조의 거리를 뺀 값입니다. 원자 선택을 바꾸면
+   저장된 D(q)는 재사용하고 tooltip과 CSV/JSON의 거리 정보만 갱신합니다.
 
 Geometry와 scattering 입력이 바뀌면 이전 결과와 다운로드가 숨겨집니다. Energy profile 표시 단위,
 카메라 및 pair 필터는 scattering 재계산을 요구하지 않습니다.
@@ -189,9 +192,9 @@ Phase 2 분할 archive는 `.z01`–`.z04`와 마지막 `.zip`을 같은 폴더�
 
 Frozen original Float64 outputs와 refined mp65 artifact는 별도 버전으로 유지합니다.
 v2.0 검증에서는 144개 mp65 곡선의 42,048개 값을 재계산해 비교했습니다.
-Non-null L2 relative 1e−10 및 near-zero absolute 1e−9 e² 기준은 v2.0.3에서도 적용합니다.
+Non-null L2 relative 1e−10 및 near-zero absolute 1e−9 e² 기준은 v2.0.4에서도 적용합니다.
 
-v2.0.3 검증은 [ATRXL_Calculator_v2_0_3_Validation.md](ATRXL_Calculator_v2_0_3_Validation.md)에 기록했습니다.
+v2.0.4 검증은 [ATRXL_Calculator_v2_0_4_Validation.md](ATRXL_Calculator_v2_0_4_Validation.md)에 기록했습니다.
 기존 분자 엔진의 frozen-reference 검증은 [ATRXL_Calculator_v2_Validation.md](ATRXL_Calculator_v2_Validation.md)를 참조하세요.
 방법론: [Molecular_Methodology_v2.md](docs/Molecular_Methodology_v2.md).
 실제 로그: `results/v2.0/logs/`. 원본 Phase 1 및 v1.1 reports/logs는 그대로 보존되어 있습니다.

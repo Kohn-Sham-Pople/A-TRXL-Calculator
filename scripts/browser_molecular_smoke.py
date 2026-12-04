@@ -8,7 +8,7 @@ with sync_playwright() as p:
  page=browser.new_page(viewport={'width':1600,'height':1100},accept_downloads=True);errors=[]
  page.on('pageerror',lambda e:errors.append(str(e)))
  page.goto('http://127.0.0.1:8503',wait_until='networkidle')
- page.get_by_role('radiogroup',name='Workspace',exact=True).get_by_text('Debye Scattering & Double Difference',exact=True).click()
+ page.get_by_role('radiogroup',name='Workspace',exact=True).get_by_text('Molecular Scattering & Contrast',exact=True).click()
  page.locator('input[type=file]').set_input_files([str(ROOT/'examples/br2_reference.xyz'),str(ROOT/'examples/br2_target.xyz')])
  expect(page.get_by_role('button',name='Calculate molecular scattering',exact=True)).to_be_visible(timeout=120000)
  page.get_by_role('button',name='Calculate molecular scattering',exact=True).click()
@@ -28,7 +28,7 @@ with sync_playwright() as p:
   page=browser.new_page(viewport={'width':1600,'height':1100},accept_downloads=True)
   page.on('pageerror',lambda e:errors.append(str(e)))
   page.goto('http://127.0.0.1:8503',wait_until='networkidle')
-  page.get_by_role('radiogroup',name='Workspace',exact=True).get_by_text('Debye Scattering & Double Difference',exact=True).click()
+  page.get_by_role('radiogroup',name='Workspace',exact=True).get_by_text('Molecular Scattering & Contrast',exact=True).click()
   return page
  if (user/'irc.out').exists():
   page.close();page=fresh_page()
