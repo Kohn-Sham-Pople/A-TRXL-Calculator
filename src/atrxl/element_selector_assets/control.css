@@ -1,0 +1,69 @@
+:host {
+  display: block;
+  position: relative;
+  color: var(--st-text-color);
+  font: inherit;
+}
+.element-label {
+  display: block;
+  font-size: 0.875rem;
+  margin: 0 0 0.25rem;
+  line-height: 1.6;
+}
+.element-field {
+  display: flex;
+  min-height: 2.5rem;
+  background: var(--st-secondary-background-color);
+  border: 1px solid var(--st-border-color, transparent);
+  border-radius: var(--st-base-radius, 0.5rem);
+}
+.element-field:focus-within {
+  border-color: var(--st-primary-color);
+}
+input, button {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  outline: 0;
+}
+input {
+  min-width: 0;
+  flex: 1;
+  padding: 0.5rem 0 0.5rem 0.75rem;
+}
+button {
+  width: 2.25rem;
+  cursor: pointer;
+}
+button span {
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.45rem;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+ul {
+  box-sizing: border-box;
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 0.25rem);
+  inset-inline: 0;
+  max-height: 15rem;
+  overflow: auto;
+  margin: 0;
+  padding: 0.25rem 0;
+  list-style: none;
+  border: 1px solid var(--st-border-color, transparent);
+  border-radius: var(--st-base-radius, 0.5rem);
+  background: var(--st-background-color);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 20%);
+}
+li {
+  cursor: pointer;
+  padding: 0.45rem 0.75rem;
+}
+li:hover, li[aria-selected="true"] {
+  background: var(--st-secondary-background-color);
+}

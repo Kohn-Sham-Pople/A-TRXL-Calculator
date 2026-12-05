@@ -4,8 +4,9 @@ import pandas as pd
 
 from . import __version__
 from .export import calculate, calculate_w, energy_scan
-from .sources import pair_domain, pair_edges, source_metadata
-from .validation import CalculationError, numeric, q_grid
+from .feasibility import INACCESSIBLE, physical_grid, shade_limits
+from .sources import ensure_energy, pair_domain, pair_edges, source_metadata
+from .validation import CalculationError, numeric, q_grid, validate
 
 SCAN_COLUMNS = {
     "E": "energy_keV",
@@ -52,7 +53,7 @@ def scan_grid(variable, bounds):
 
 
 def run_calculation(pair, domain_mode, output, point, primary, comparisons=(), *,
-                    variable=None, bounds=(), compare=False):
+                    variable=None, bounds=(), compare=False, restrict_physical=None):
     """Run one point or scan. Every source receives the same requested inputs."""
     sources = list(dict.fromkeys((primary, *comparisons))) if compare else [primary]
     scan_column = SCAN_COLUMNS.get(variable)
@@ -84,6 +85,29 @@ def run_calculation(pair, domain_mode, output, point, primary, comparisons=(), *
         metadata["scan_grid"] = grid.tolist()
         metadata["curve_kind"] = "q_scan" if variable == "q" else "energy_scan"
 
+    physical = physical_columns = None
+    if restrict_physical is not None:
+        requested = dict(point)
+        if variable is not None:
+            requested[scan_column] = grid
+        qs = requested.pop("q_Ainv")
+        energies = {(column.removeprefix("energy_").removesuffix("_keV") if output == "ΔW" else "E"): value
+                    for column, value in requested.items()}
+        try:
+            for energy in energies.values():
+                validate(qs, energy, domain_mode)
+        except CALCULATION_ERRORS as exc:
+            metadata["request_error"] = str(exc)
+            return pd.DataFrame(), metadata
+        physical, physical_columns, details = physical_grid(qs, energies, restrict_physical)
+        metadata["physical_feasibility"] = details
+        if variable is not None:
+            fixed_energies = {name: value for name, value in energies.items() if np.ndim(value) == 0}
+            metadata["physical_shading"] = shade_limits(grid, variable, point["q_Ainv"], fixed_energies)
+        elif restrict_physical and not physical:
+            metadata["request_error"] = INACCESSIBLE
+            return pd.DataFrame(), metadata
+
     frames = []
     calculations = []
     weight_columns = ["W_e2"] if output == "W" else ["W_far_e2", "W_near_e2", "delta_W_e2"]
@@ -94,17 +118,43 @@ def run_calculation(pair, domain_mode, output, point, primary, comparisons=(), *
                     pair, point["q_Ainv"], grid, source, domain_mode,
                     calculation_mode=output,
                     e_far=fixed.get("energy_far_keV"), e_near=fixed.get("energy_near_keV"),
+                    physical_mask=(physical if restrict_physical else
+                                   np.ones_like(physical) if physical is not None else None),
                 )
             else:
                 q = point["q_Ainv"] if variable is None else grid
-                if output == "W":
+                mask = physical if variable == "q" and restrict_physical else None
+                if mask is not None:
+                    for atom in dict.fromkeys(pair):
+                        for energy in energies.values():
+                            ensure_energy(atom, energy, source)
+                    q = q[mask]
+                if mask is not None and not mask.any():
+                    frame = pd.DataFrame({column: [] for column in weight_columns})
+                    source_meta = {"source": source_metadata(source, pair), "energy_domain": pair_domain(pair, source)}
+                elif output == "W":
                     frame, source_meta = calculate_w(pair, q, point["energy_keV"], source, domain_mode)
                 else:
                     frame, source_meta = calculate(
                         pair, q, point["energy_near_keV"], point["energy_far_keV"], source, domain_mode
                     )
-            if not np.isfinite(frame[weight_columns].to_numpy()).all():
+                if mask is not None:
+                    frame.index = np.flatnonzero(mask)
+                    frame = frame.reindex(np.arange(len(grid)))
+                    frame["q_Ainv"] = grid
+                    frame["scan_status"] = np.where(mask, "valid", "missing")
+                    frame["scan_issue"] = np.where(mask, None, INACCESSIBLE)
+                    if "calculation_id" in source_meta:
+                        frame["calculation_id"] = source_meta["calculation_id"]
+                if physical is not None:
+                    frame["source_available"] = True
+            valid_rows = frame if "scan_status" not in frame else frame[frame.scan_status == "valid"]
+            if not np.isfinite(valid_rows[weight_columns].to_numpy()).all():
                 raise CalculationError("Nonfinite pair-weight calculation")
+            if physical_columns is not None:
+                for column, values in physical_columns.items():
+                    frame[column] = values
+                source_meta["evaluated_indices"] = valid_rows.index.tolist()
         except CALCULATION_ERRORS as exc:
             metadata["source_failures"][source] = str(exc)
             try:
@@ -118,6 +168,10 @@ def run_calculation(pair, domain_mode, output, point, primary, comparisons=(), *
 
         if source == primary:
             metadata = {**source_meta, **metadata}
+        if valid_rows.empty:
+            metadata["source_failures"][source] = ("No physically accessible points on the requested grid."
+                                                   if restrict_physical and not physical.any()
+                                                   else "No supported points on the requested scan grid.")
         if compare:
             frame.insert(1, "source", source)
             calculations.append(source_meta)

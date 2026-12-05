@@ -3,8 +3,7 @@ import numpy as np
 import pandas as pd
 from .geometry import align_frames,pair_distances
 from .debye import factor_table
-from .sources import guard_source_interval
-from .validation import numeric,CalculationError
+from .validation import numeric,validate,CalculationError
 CLASSES=('Target–Target','Target–nonTarget','nonTarget–nonTarget')
 
 def pair_class(a,b,target):
@@ -15,8 +14,10 @@ def pair_analysis(reference,target,q,e_near=13.45,e_far=12.,source='XrayDB',*,ta
     target=align_frames(reference,target,mapping);q=np.atleast_1d(numeric(q,'q'))
     i,j,r0=pair_distances(reference);_,_,r1=pair_distances(target)
     if include_pairs and len(i)*len(q)>2_000_000: raise CalculationError('Per-pair curves exceed 2 million values; select a smaller q grid or aggregate classes only')
+    for energy in (e_near,e_far):
+        validate(q,energy,mode)
+        if np.ndim(energy): raise CalculationError('Debye energy must be scalar')
     fn=factor_table(reference,q,e_near,source,mode,factor_provider);ff=factor_table(reference,q,e_far,source,mode,factor_provider)
-    for el in fn: guard_source_interval((el,el),[e_near,e_far],source)
     sums={c:np.zeros(len(q),dtype=np.longdouble) for c in CLASSES};records=[];curves=[]
     for k,(a,b) in enumerate(zip(i,j)):
         ea,eb=reference.elements[a],reference.elements[b]

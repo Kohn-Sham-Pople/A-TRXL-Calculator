@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 from .debye import debye_intensity,factor_table
 from .geometry import align_frames,GeometryError
-from .sources import guard_source_interval
+from .sources import contrast_energy_metadata
 from .validation import numeric,CalculationError
 
 @dataclass
@@ -44,7 +44,6 @@ def double_difference(reference,target,q,e_near=13.45,e_far=12.,source='XrayDB',
     target=align_frames(reference,target,mapping)
     q=np.atleast_1d(numeric(q,'q'))
     if q.ndim!=1: raise CalculationError('q must be one-dimensional')
-    for el in dict.fromkeys(reference.elements): guard_source_interval((el,el),[e_near,e_far],source)
     if precision not in ('standard','high'): raise CalculationError('precision must be standard or high')
     if precision=='high' and len(q)*len(reference.elements)**2>2_000_000: raise CalculationError('High-precision workload exceeds 2 million atom²×q budget')
     inputs={'I_off_near':(reference,e_near),'I_on_near':(target,e_near),'I_off_far':(reference,e_far),'I_on_far':(target,e_far)}
@@ -54,7 +53,8 @@ def double_difference(reference,target,q,e_near=13.45,e_far=12.,source='XrayDB',
           'domain_mode':mode,'precision':precision,'units':'relative electrons²','factor_model':'identical on/off neutral atoms, geometry-only',
           'atom_mapping_assumption':'declared ordering; no automatic same-element permutation inference',
           'self_cancellation_assumption':'valid only for identical on/off composition and shared factors; no electronic-state factors supported',
-          'calculation_details':{key:r.metadata for key,r in results.items()}}
+          'calculation_details':{key:r.metadata for key,r in results.items()},
+          **contrast_energy_metadata(reference.elements,e_near,e_far,source)}
     table={'q_Ainv':q,**{key:r.total for key,r in results.items()}}
     if precision=='high':
         if len(q)*len(reference.elements)**2>2_000_000: raise CalculationError('High-precision workload exceeds 2 million atom²×q budget')
@@ -81,4 +81,9 @@ def path_evolution(reference,frames,q,e_near=13.45,e_far=12.,source='XrayDB',*,m
     for frame in frames: align_frames(reference,frame)
     if len(frames)*len(q)*len(reference.elements)**2>100_000_000: raise CalculationError('Path workload exceeds bounded atom²×q×frame budget')
     results=[double_difference(reference,f,q,e_near,e_far,source,mode=mode,precision=precision) for f in frames]
-    return np.stack([r.table.D_e2.to_numpy(dtype=float) for r in results]),[{'frame_id':f.frame_id,'scan_coordinate':f.scan_coordinate,'irc_direction':f.irc_direction,'metadata':f.metadata} for f in frames]
+    return np.stack([r.table.D_e2.to_numpy(dtype=float) for r in results]),[
+        {'frame_id':f.frame_id,'scan_coordinate':f.scan_coordinate,'irc_direction':f.irc_direction,
+         'metadata':f.metadata,
+         **{key:r.metadata[key] for key in ('energy_notice','intervening_energy_boundaries') if key in r.metadata}}
+        for f,r in zip(frames,results)
+    ]

@@ -93,8 +93,8 @@ def test_domain_intersection_and_no_extrapolation(source,pair):
 @pytest.mark.parametrize('source',SOURCES)
 def test_fe_k_edge_and_br_k_edge(source):
     for pair,near,far in [('Fe-H',7.2,7.),('Br-Br',13.5,13.4)]:
-        with pytest.raises(CalculationError,match='edge|boundary|gap'):
-            delta_pair_weight(pair,4,near,far,source,mode='Extended')
+        expected = pair_weight(pair,4,near,source,mode='Extended') - pair_weight(pair,4,far,source,mode='Extended')
+        assert delta_pair_weight(pair,4,near,far,source,mode='Extended') == expected
         with pytest.raises(CalculationError,match='edge|boundary|gap'):
             guard_source_interval(pair,[far,near],source)
 

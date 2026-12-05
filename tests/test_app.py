@@ -26,13 +26,14 @@ def test_navigation_and_comparison():
     at.sidebar.radio(key='page').set_value('Home').run()
     assert not at.exception
 
-def test_extended_warning_and_source_domain_failure():
+def test_historical_warning_in_metadata_and_source_domain_failure():
     at=AppTest.from_file(str(APP),default_timeout=90).run()
-    at.selectbox(key='domain_mode').set_value('Extended')
     at.number_input(key='q').set_value(7.)
     at.button(key='calculate').click().run()
     assert not at.error and not at.exception
-    assert any('Outside Phase 1 validated q-range' in w.value for w in at.caption)
+    assert not any('Outside Phase 1' in w.value for w in at.caption)
+    _, metadata = at.session_state['result']['calculations'][None]
+    assert any('Outside Phase 1 validated q-range' in w for w in metadata['warnings'])
     at.selectbox(key='data_source').set_value('NIST').run()
     at.number_input(key='near').set_value(1000.)
     at.button(key='calculate').click().run()

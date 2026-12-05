@@ -77,8 +77,13 @@ def test_source_domain_and_budget_guards(pair):
  assert any('Outside Phase 1 validated q-range' in w for w in debye_intensity(r,[7.],12,mode='Extended').metadata['warnings'])
  from atrxl.validation import CalculationError
  for source in ['XrayDB','Henke','NIST']:
-  with pytest.raises(CalculationError): double_difference(r,t,[4.],14.,12.,source,mode='Extended')
+  assert double_difference(r,t,[4.],14.,12.,source,mode='Extended').metadata['energy_notice']
+  with pytest.raises(CalculationError,match='no extrapolation'):
+   double_difference(r,t,[4.],1000.,12.,source,mode='Extended')
   with pytest.raises(CalculationError): debye_intensity(r,[-1],12,source)
+ for source,gap in [('Henke',13.4737),('NIST',13.47)]:
+  with pytest.raises(CalculationError,match='forbidden interpolation gap'):
+   double_difference(r,t,[4.],gap,12.,source,mode='Extended')
  with pytest.raises(CalculationError): debye_intensity(r,[4.],12,q_chunk=0)
  with np.errstate(over='ignore',invalid='ignore'):
   with pytest.raises(CalculationError): debye_intensity(r,[1e308],12,mode='Extended')

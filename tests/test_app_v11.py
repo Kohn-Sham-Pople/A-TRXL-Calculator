@@ -12,14 +12,15 @@ def app(): return AppTest.from_file(str(APP),default_timeout=90).run()
 def test_dynamic_source_element_domains_before_calculate(source):
     at=app()
     at.selectbox(key='data_source').set_value(source).run()
-    at.selectbox(key='domain_mode').set_value('Extended').run()
     for element in ['H','Fe','U']:
-        at.selectbox(key='element_a').set_value(element).run()
-        at.selectbox(key='element_b').set_value('H').run()
+        at.session_state['element_a']=element
+        at.session_state['element_b']='H'
+        at.run()
         expected=pair_domain((element,'H'),source)
         assert any(f"{expected['min_keV']:.10g}–{expected['max_keV']:.10g} keV" in info.value for info in at.caption)
         assert 'result' not in at.session_state
-        assert len(at.selectbox(key='element_a').options)==92
+        assert len(at.get('bidi_component'))==2
+        assert any('92 verified neutral species' in item.value for item in at.caption)
         assert not at.exception
 
 @pytest.mark.parametrize('energy_on,q_on',[(False,False),(True,False),(False,True),(True,True)])
@@ -78,7 +79,7 @@ def test_w_mode_never_calls_delta_calculation():
     at=app();at.radio(key='calculation_mode').set_value('W').run()
     at.checkbox(key='enable_energy').set_value(True).run()
     at.checkbox(key='enable_q').set_value(True).run()
-    with patch('atrxl.export.delta_pair_weight',side_effect=AssertionError('W called ΔW')):
+    with patch('atrxl.export._contrast_weights',side_effect=AssertionError('W called ΔW')):
         at.button(key='calculate').click().run()
     assert not at.exception and not at.error
 
@@ -108,7 +109,8 @@ def test_invalid_enabled_scan_preserves_point_and_exports_scan_error():
 def test_full_source_and_explicit_phase1_legacy_comparison():
     at=app();at.checkbox(key='enable_comparison').set_value(True).run()
     at.multiselect(key='comparison_sources').set_value(['XrayDB','Henke','Henke_Br_swap','NIST','NIST_Br_swap']).run()
-    at.selectbox(key='element_b').set_value('C').run()
+    at.session_state['element_b']='C'
+    at.run()
     at.button(key='calculate').click().run()
     assert not at.exception and not at.error
     frame,metadata=at.session_state['result']['calculations'][None]

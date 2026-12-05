@@ -23,7 +23,9 @@ The historical extent anchors apply to historical Br/C/O/H only; new native spec
 use the native scalar API. New species have source-level tests, not Phase 1 research validation.
 Do not hard-code displayed domains: use source table/DB intersection and excluded bands.
 W uses one E and has no ΔW inputs/results. ΔW uses near-minus-far and each
-energy scan fixes one of Efar or Enear.
+energy scan fixes one of Efar or Enear. Validate discrete energies separately.
+Split energy curves at source boundaries, preserve the requested grid, and record
+unsupported points without interpolating or drawing lines across the gaps.
 Energy/q scans are independent, OFF means no calculation, and controls rerun without
 numerical work until Calculate. Keep metadata and CSV/JSON/PNG mode-consistent.
 Full original tables and pinned source provenance are under data/sources/full with
