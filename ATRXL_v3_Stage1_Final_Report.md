@@ -2,8 +2,10 @@
 
 **Stage 1 Final Gate · PARTIAL PASS**
 
-Inverse core와 원본 Phase 3 벤치마크를 검증했다. v2.0.4 회귀 테스트의 외부
-Phase 2 참조 153건 및 비공개 Gaussian 입력 3건은 원본 파일을 확보해야 실행할 수 있다.
+Inverse core와 원본 Phase 3 벤치마크를 검증했다. 추가로 확보한 원본 mp65 CSV로
+Phase 2의 D 및 합산 pair 전 범위를 검증했고, 새 Gaussian 출력 3종을 각각 독립적으로
+검증했다. 기존 ZIP 전용 참조와 과거 Gaussian 출력에 대한 회귀 범위가 남아 있다.
+아래 최초 Stage 1 실행과 후속 검증의 결과를 구분했다.
 
 | 항목 | 결과 |
 | --- | --- |
@@ -12,7 +14,7 @@ Phase 2 참조 153건 및 비공개 Gaussian 입력 3건은 원본 파일을 확
 | 검수 전 개발 브랜치 | `5eb19e63691e4c6051dc927724f46af7f150fe90` |
 | 구현 커밋 | `dc482b17f94001c7b18ecb607df712f84535e744` |
 | v2.0.4 회귀 | 870 수집, 714 통과, 0 실패, 156 건너뜀 |
-| Stage 1 전체 회귀 | 896 수집, 740 통과, 0 실패, 156 건너뜀 |
+| 최초 Stage 1 전체 회귀 | 896 수집, 740 통과, 0 실패, 156 건너뜀 |
 | Stage 1 inverse 테스트 | 26 통과, 원본 Phase 3 비교 포함 |
 | 기존 Streamlit | `/_stcore/health` 응답 `ok`, `/` HTTP 200 |
 | 기존 Phase 1 입력 | 저장소의 `SHA256SUMS.txt` 검증 성공 |
@@ -107,15 +109,6 @@ curl --fail http://127.0.0.1:8510/
 2백만 atom²×q, 후보 집합당 1억 atom²×q×frame이다. 실제 피팅 시간은 모드, 초기값,
 최적화 횟수에도 좌우된다. [성능 측정 JSON](results/v3-stage1/performance.json)
 
-남은 Stage 1 검증에는 원본 `ATRXL_Phase2_Precision_Refinement` 자료가 필요하다.
-기존 테스트가 사용하는 파일은 `SHA256SUMS.txt`와 그 매니페스트의 원본 파일들,
-특히 `results/tables/high_precision_four_intensity_closure.nc`,
-`data/reference/step22_forward_intensity.nc`,
-`data/reference/step12_native_xraydb_4_5_8.nc`,
-`data/geometries/synthetic_structures_with_variants.xyz`다.
-비공개 Gaussian 원본 `opt.out`, `scan.out`, `irc.out`도 필요하다.
-Phase 3 벤치마크의 자료는 두 첨부에 있었다.
-
 구현 범위는 선형 Cartesian 모드와 geometry-only single-observable inverse core다.
 내부 각·비틀림·회전 파라미터, 다중 에너지 비교, 경쟁 모델 및 electronic-state mismatch,
 실험 잡음·공분산 분석과 신규 GUI는 후속 범위다.
@@ -127,3 +120,85 @@ Phase 3 벤치마크의 자료는 두 첨부에 있었다.
 - `scripts/validate_inverse_stage1.py` · 고정 참조 재현과 독립 수치 검증
 - `README.md`, `docs/Inverse_Stage1_API.md` · API와 Stage 2 연동 방법
 - `ATRXL_v3_Stage1_Final_Report.md`, `results/v3-stage1/` · 보고서, 실행 로그, 결과 JSON
+
+
+## 후속 검증 · Missing Fixture Resolution
+
+검증 코드 커밋은 `6fe0328466dcebcf9056b717f43df3a02b83bdd0`이다.
+
+| 검증 | 실제 실행 | 범위 |
+| --- | ---: | --- |
+| 기존 full suite 및 추가 테스트 | 1,057 수집, **901 통과, 0 실패, 156 건너뜀** | 기존 Phase 3 inverse 검증 포함 |
+| Phase 2 원본 mp65 CSV | **144/144 곡선, 42,048/42,048 q 행** | D와 합산 pair, 기존 acceptance 기준 적용 |
+| 별도 Step 3.2 canonical static intensity | **27/27 total 곡선** | A/B/C, 세 소스, 세 에너지 |
+| 별도 Step 3.2 mp65 pair-class | **90/90 겹치는 곡선** | 다섯 변위 구조에서 곡선당 세 class |
+| 새 Gaussian parser fixture | **3/3** | Optimization, relaxed scan, forward IRC |
+| 기존 ZIP 전용 테스트 | 153 건너뜀 | 144개 archive의 class 데이터 결합 검사 및 9개 static 참조 검사 |
+| 기존 private Gaussian fixture | 3 건너뜀 | 이전 Optimization, 2차원 relaxed scan, reverse IRC |
+
+### 재확보한 원본 자료와 적용 범위
+
+- 제공된 Integrity Receipt의 SHA-256은 분실한 ZIP 전체 바이트를 가리킨다. Receipt에는 개별
+  member의 해시가 없다. 저장소의 과거 integrity log에서 CSV가 ZIP에 포함됐음을 확인했고,
+  이번 파일의 SHA-256 `82e2064f0b8f2823c63ee399485a5bbe5eb9b064faee15c683e3ece95bf1f4e8`
+  을 이후 재실행을 위한 핀으로 기록했다. ZIP 및 그 매니페스트의 원본 바이트는 확보되지 않았다.
+- Git에서 추적되는 자료와 로컬 동결 자료를 조사했다. 저장소에는 Phase 1 `contrast_weights.nc`와
+  과거 Phase 2 실행 기록이 있었다. Step 3.4 번들에서는 원본 native XrayDB/Chantler 4.5.8
+  NetCDF와 원본 variant XYZ를 확보했다. 두 파일은 Step 3.1 및 Step 3.4의 동결 해시와
+  일치한다. CSV의 scenario, source, state, contrast와 292개 q 인덱스를 모두 대조했다.
+- Phase 2 high-precision 엔진을 2 scenario × 3 source × 8 state × 3 contrast에서 실행했다.
+  q=0을 포함한 총 42,048행에서 `D_four_mp65_decimal`과
+  `D_pair_mp65_decimal` 합산값을 대조했다. 기존 테스트와 동일하게 D의 비영 신호에
+  상대 L2 ≤ 1e−10, 근영 신호에 절대오차 ≤ 1e−9 e²를 적용했다. 합산 pair는 기존
+  atol 1e−9 e², rtol 1e−10으로 D 및 CSV pair 합과 대조했다. CSV의 decimal D를
+  기존 회귀와 같이 binary64로 읽었을 때 전체 값이 엔진 결과와 정확히 일치했다.
+  pair 합의 최대 차이는 1.62 × 10⁻¹³ e²였다.
+- Step 3.2 canonical Float64에서 A/B/C의 reference total intensity 27개를 추가로 대조했다.
+  Step 3.2 mp65 관측값에서는 Phase 2 CSV와 같은 다섯 변위 구조의 D를 먼저 대조하고,
+  세 pair class를 90개 조건에서 비교했다. 서로 다른 연구 단계의 동결 자료로 교차 확인한
+  결과이며, 각 test family와 원본 ZIP skip 수를 별도로 집계했다. Static total의 최대
+  절대 차이는 1.44 × 10⁻¹² e², 겹치는 pair class의 최대 차이는 1.46 × 10⁻¹³ e²였다.
+  [집계 수치 JSON](results/v3-stage1/fixture-resolution-metrics.json)
+
+### 새 Gaussian 출력의 독립 기준
+
+별도의 테스트가 cclib 또는 production parser의 출력에서 기대값을 만들지 않고 Gaussian
+텍스트에 기록된 Cartesian 표와 그 사이의 SCF 행을 직접 읽었다. 각 원자의 좌표와 순서,
+SCF 에너지의 eV 변환을 대조했다.
+
+- **Optimization** · 2개 Link job의 SCF 좌표 28개를 검증했다. 최적화 job의 수렴 구조 1개를
+  `Stationary point found`로 확인했다. 후속 frequency job은 `Opt` route가 없어
+  최적화 수렴 구조로 분류하지 않았다.
+- **Relaxed scan** · 383개 평가 구조와 76개 수렴 endpoint를 검증했다. 출력의 scan point
+  번호와 독립적으로 읽은 최종 summary의 좌표값을 각 평가 구조에 대조했다.
+- **Forward IRC** · 별도로 출력된 corrector 구조 121개와 accepted endpoint 68개를 구분했다.
+  reaction-path summary의 좌표와 `CURRENT STRUCTURE` 표, corrector 수렴 및 raw corrected
+  energy를 대조했다. SCF 에너지 120개는 직접 평가한 corrector에만 연결됐다. accepted
+  endpoint에는 정확히 일치하는 SCF 평가 구조가 없었고, summary의 point 0을 좌표로
+  생성하지 않았다.
+
+### 남은 historical 제한과 판정
+
+CSV에 원본 pair-class 채널이 없어, 144개 원본 ZIP 테스트에 필요한
+`results/tables/high_precision_four_intensity_closure.nc`의 class 배열을 검증할 수 없다.
+별도 Step 3.2 자료가 90개 조건의 class를 교차 검증했으며, 나머지 54개 조건은 세 rigid
+control에 해당한다. 원본 `data/reference/step22_forward_intensity.nc`가 없어 기존 static
+회귀의 total 및 self/pair 분해를 해당 원본과 직접 대조할 수 없다. 새 Gaussian fixtures는
+현재 파서 검증의 증거이며, 기존 3개 출력에 대한 재시험은 미실행이다. Stage 1 판정은
+**PARTIAL PASS**를 유지한다.
+
+원본 ZIP용 테스트와 historical Gaussian 테스트를 보존했다. Phase 3 inverse core,
+Debye 엔진 및 Gaussian parser와 기존 허용오차는 그대로 사용했다. 새 검증 코드는
+`tests/test_phase2_csv_references.py`와 `tests/test_gaussian_replacement_fixtures.py`에
+있으며, 검증 결과는 집계 수치로 기록했다.
+
+```sh
+ATRXL_TEST_DATA=/path/to/external/testdata \
+ATRXL_PHASE3_STEP34_DIR="/path/to/Step 3.4" \
+ATRXL_PHASE2_MP65_CSV=/path/to/all_42048_mp65_decimal_values.csv \
+ATRXL_GAUSSIAN_REPLACEMENT_DIR=/path/to/new-gaussian-outputs \
+ATRXL_PHASE2_CSV_METRICS=/path/to/local-metrics.json \
+python -m pytest -q -ra --tb=short
+```
+
+[후속 전체 실행 로그](results/v3-stage1/fixture-resolution-pytest.txt)

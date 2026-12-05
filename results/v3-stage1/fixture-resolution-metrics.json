@@ -1,0 +1,33 @@
+{
+  "overall_stage1_gate": "PARTIAL PASS",
+  "original_mp65_csv": {
+    "curves": 144,
+    "q_rows": 42048,
+    "nonnull_curves": 81,
+    "near_zero_curves": 63,
+    "max_D_absolute_error_e2": 0.0,
+    "max_D_relative_L2": 0.0,
+    "max_pair_total_absolute_error_e2": 1.6231460620019789e-13
+  },
+  "separate_step32_reference_checks": {
+    "static_total_curves": 27,
+    "max_static_total_absolute_error_e2": 1.4406253967536031e-12,
+    "overlapping_conditions": 90,
+    "pair_class_curves": 270,
+    "max_pair_class_absolute_error_e2": 1.4566126083082054e-13,
+    "max_overlapping_D_absolute_error_e2": 5.950795411990839e-14
+  },
+  "gaussian_replacement_tests": {
+    "passed": 3
+  },
+  "full_suite": {
+    "passed": 901,
+    "failed": 0,
+    "skipped": 156
+  },
+  "historical_skips": {
+    "archive_four_intensity_and_pair_classes": 144,
+    "archive_static_float64": 9,
+    "previous_private_gaussian": 3
+  }
+}
