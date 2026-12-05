@@ -218,3 +218,8 @@ pairs = pair_analysis(endpoints[0], endpoints[-1], q, target_element='Br')
 ```
 
 위 scientific modules는 Streamlit 없이 import·실행할 수 있으며 Gaussian을 실행하지 않습니다.
+
+## Phase 3 development
+
+The Stage 1 Python inverse core is available on the v3.0.0 development branch.
+See the [inverse API and frozen benchmark guide](docs/Inverse_Stage1_API.md).
