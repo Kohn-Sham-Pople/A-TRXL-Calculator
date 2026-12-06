@@ -364,6 +364,29 @@ class InverseForward:
     def predict(self, frame, population=1.0, mapping=None):
         return _population(population) * self.unit_response(frame, mapping)
 
+    def select_q(self, mask):
+        """Create a Stage 1 context on an explicit subset using cached factors."""
+        mask = np.asarray(mask)
+        if mask.dtype.kind != "b" or mask.shape != self.obs.q.shape or not mask.any():
+            raise CalculationError("Select a nonempty Boolean subset of the fitted q grid")
+        observation = replace(self.obs, q=self.obs.q[mask], y=self.obs.y[mask], q0_signal=None)
+
+        def selected_provider(element, q, energy, source, *, mode):
+            if not np.array_equal(q, observation.q):
+                raise CalculationError("Cached factor subset mismatch")
+            return self._provider(element, self.obs.q, energy, source, mode=mode)[mask]
+
+        selected_provider.metadata = self.provider_metadata
+        selected = InverseForward(observation, self.reference, factor_provider=selected_provider, max_work=self.work)
+        selected.custom_provider = self.custom_provider
+        return selected
+
+    def _fit_transform(self, values):
+        return values
+
+    def _fit_diagnostics(self, jacobian, scales, rtol):
+        return diagnostics(jacobian, scales, rtol=rtol)
+
     def _check_model(self, model):
         if model.reference.fingerprint != self.obs.reference_fingerprint:
             raise CalculationError("Structural model/reference mismatch")
@@ -421,7 +444,7 @@ def synthetic_observation(reference, target, q, *, kind, energy_keV, source="Xra
     return replace(template, y=forward.predict(target, population, mapping))
 
 
-def diagnostics(jacobian, scales, *, rtol=1e-10, rank_tolerances=RANK_TOLERANCES):
+def diagnostics(jacobian, scales, *, rtol=1e-10, rank_tolerances=RANK_TOLERANCES, n_q=None):
     """Return U, S, Vᵀ and directions in RMS-normalized scaled parameter coordinates."""
     j = _array(jacobian)
     if j.ndim != 2 or not j.shape[0]:
@@ -430,7 +453,9 @@ def diagnostics(jacobian, scales, *, rtol=1e-10, rank_tolerances=RANK_TOLERANCES
     tolerances = tuple(sorted({*rank_tolerances, rtol}))
     if np.any(scales <= 0) or any(not 0 < tol < 1 for tol in tolerances):
         raise CalculationError("Invalid positive parameter scales or rank tolerance")
-    a = _array(j * (scales / np.sqrt(len(j))))
+    if n_q is not None and (not isinstance(n_q, int) or not 0 < n_q <= len(j)):
+        raise CalculationError("RMS normalization requires a positive q count")
+    a = _array(j * (scales / np.sqrt(len(j) if n_q is None else n_q)))
     rows, columns = a.shape
     u, singular, vt = np.linalg.svd(a, full_matrices=rows < columns)
     singular_values = np.pad(singular, (0, columns - len(singular)))
@@ -514,7 +539,7 @@ def candidate_search(forward, candidates, *, population=1.0, fit_population=Fals
 
 def refine(forward, model, *, population=1.0, fit_population=False, population_scale=1.0,
            starts=None, max_nfev=700, rank_rtol=1e-10, zero_signal_atol=1e-14,
-           tie_atol=1e-12, tie_rtol=1e-6):
+           tie_atol=1e-12, tie_rtol=1e-6, solver_tol=1e-12, progress=None):
     """Bounded TRF fit from declared or deterministic starts independent of ground truth."""
     p = _population(population)
     population_scale = float(_array(population_scale, ()))
@@ -522,6 +547,8 @@ def refine(forward, model, *, population=1.0, fit_population=False, population_s
     if population_scale <= 0 or zero_signal_atol < 0 or not 0 < rank_rtol < 1:
         raise CalculationError("Invalid population scale, zero-signal tolerance or rank tolerance")
     _tie_width(0, tie_atol, tie_rtol)
+    if not np.finfo(float).eps < solver_tol < 1:
+        raise CalculationError("Invalid solver tolerance")
     if not isinstance(max_nfev, int) or max_nfev < 1:
         raise CalculationError("max_nfev must be a positive integer")
     forward._check_model(model)
@@ -540,7 +567,8 @@ def refine(forward, model, *, population=1.0, fit_population=False, population_s
     if not starts or any(np.any(start < lo) or np.any(start > hi) for start in starts):
         raise CalculationError("Require nonempty initial guesses within bounds")
     y = forward.obs.y
-    normalizer = max(norm(y) / np.sqrt(len(y)), 1e-8)
+    objective_y = forward._fit_transform(y)
+    normalizer = max(norm(objective_y) / np.sqrt(len(objective_y)), 1e-8)
 
     def evaluate(x):
         nonlocal last
@@ -553,18 +581,19 @@ def refine(forward, model, *, population=1.0, fit_population=False, population_s
 
     def fun(x):
         _, unit, pop = evaluate(x)
-        return (pop * unit - y) / normalizer
+        return forward._fit_transform(pop * unit - y) / normalizer
 
     def jac(x):
         frame, unit, pop = evaluate(x)
-        return forward._differentiate(model.free_modes, frame, pop, unit if fit_population else None) / normalizer
+        return forward._fit_transform(
+            forward._differentiate(model.free_modes, frame, pop, unit if fit_population else None)) / normalizer
 
     last = None
     runs = []
     for start in starts:
         if len(start):
             opt = least_squares(fun, start, jac=jac, bounds=(lo, hi), method="trf", x_scale=scales,
-                                ftol=1e-12, xtol=1e-12, gtol=1e-12, max_nfev=max_nfev)
+                                ftol=solver_tol, xtol=solver_tol, gtol=solver_tol, max_nfev=max_nfev)
             optimizer = {"success": bool(opt.success), "status": int(opt.status), "message": str(opt.message),
                          "nfev": int(opt.nfev), "njev": int(opt.njev), "active_mask": opt.active_mask.copy()}
             x = opt.x.copy()
@@ -574,17 +603,21 @@ def refine(forward, model, *, population=1.0, fit_population=False, population_s
                          "nfev": 0, "njev": 0, "active_mask": np.array([], dtype=int)}
         frame, unit, pop = evaluate(x)
         prediction = pop * unit
+        objective = _metrics(objective_y, forward._fit_transform(prediction))
         runs.append({"parameters": x, "start": start, "population": pop, "geometry": frame,
-                     "prediction": prediction, **optimizer, **_metrics(y, prediction)})
-    best_index = min(range(len(runs)), key=lambda i: runs[i]["rms"])
+                     "prediction": prediction, "objective_rms": objective["rms"],
+                     **optimizer, **_metrics(y, prediction)})
+        if progress is not None:
+            progress(len(runs), len(starts))
+    best_index = min(range(len(runs)), key=lambda i: runs[i]["objective_rms"])
     best = runs[best_index]
     best_x = best["parameters"]
     frame, unit, pop = evaluate(best_x)
-    info = diagnostics(forward._differentiate(model.free_modes, frame, pop, unit if fit_population else None),
-                       scales, rtol=rank_rtol)
+    raw_jacobian = forward._differentiate(model.free_modes, frame, pop, unit if fit_population else None)
+    info = forward._fit_diagnostics(raw_jacobian, scales, rank_rtol)
     names = model.names + (("p",) if fit_population else ())
-    width = _tie_width(best["rms"], tie_atol, tie_rtol)
-    equivalent = [index for index, run in enumerate(runs) if run["rms"] - best["rms"] <= width]
+    width = _tie_width(best["objective_rms"], tie_atol, tie_rtol)
+    equivalent = [index for index, run in enumerate(runs) if run["objective_rms"] - best["objective_rms"] <= width]
     distinct = [index for index in equivalent if np.any(np.abs((runs[index]["parameters"] - best_x) / scales) > 1e-5)]
     zero_signal = bool(np.max(np.abs(y)) <= zero_signal_atol)
     local_full_rank = bool(len(names) and info["rank"] == len(names))

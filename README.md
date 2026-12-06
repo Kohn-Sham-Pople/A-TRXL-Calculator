@@ -223,3 +223,6 @@ pairs = pair_analysis(endpoints[0], endpoints[-1], q, target_element='Br')
 
 The Stage 1 Python inverse core is available on the v3.0.0 development branch.
 See the [inverse API and frozen benchmark guide](docs/Inverse_Stage1_API.md).
+
+See the [Stage 2 advanced analysis API](docs/Advanced_Stage2_API.md) for joint
+energy fitting, competing structural models, mismatch analysis, and validation.
