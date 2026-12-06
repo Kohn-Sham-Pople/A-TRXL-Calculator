@@ -510,29 +510,32 @@ def candidate_search(forward, candidates, *, population=1.0, fit_population=Fals
     y = forward.obs.y
     rows = []
     provenance = forward.provenance()
+    objective_y = forward._fit_transform(y)
     for candidate in frames:
         frame = align_frames(forward.reference, candidate, mappings.get(candidate.frame_id))
         unit = forward._aligned_response(frame)
-        unit_norm = norm(unit)
-        identifiable = bool(unit_norm / np.sqrt(len(y)) > zero_response_rms_atol)
+        weighted_unit = forward._fit_transform(unit)
+        unit_norm = norm(weighted_unit)
+        identifiable = bool(unit_norm / np.sqrt(len(objective_y)) > zero_response_rms_atol)
         pop = p
         if fit_population:
-            pop = float(np.clip(((unit / unit_norm) @ y) / unit_norm, 0, 1)) if identifiable else None
+            pop = float(np.clip(((weighted_unit / unit_norm) @ objective_y) / unit_norm, 0, 1)) if identifiable else None
         prediction = (0.0 if pop is None else pop) * unit
-        warnings = forward.warnings + (() if identifiable else ("Candidate response is at or below the numerical zero-response tolerance.",))
+        warnings = tuple(provenance.get("numerical_warnings", ())) + (() if identifiable else ("Candidate response is at or below the numerical zero-response tolerance.",))
         rows.append({"frame_id": candidate.frame_id, "geometry": frame, "population": pop,
                      "population_identifiable_for_candidate": identifiable, "prediction": prediction,
+                     "objective_rms": float(norm(forward._fit_transform(prediction-y))/np.sqrt(len(objective_y))),
                      "numerical_warnings": warnings, "warning": WARNING, "provenance": provenance,
                      **_metrics(y, prediction)})
-    rows.sort(key=lambda row: row["rms"])
-    minimum = rows[0]["rms"]
+    rows.sort(key=lambda row: row["objective_rms"])
+    minimum = rows[0]["objective_rms"]
     width = _tie_width(minimum, tie_atol, tie_rtol)
-    tied = tuple(row["frame_id"] for row in rows if row["rms"] - minimum <= width)
+    tied = tuple(row["frame_id"] for row in rows if row["objective_rms"] - minimum <= width)
     rank = 1
     anchor = minimum
     for index, row in enumerate(rows, 1):
-        if row["rms"] - anchor > _tie_width(anchor, tie_atol, tie_rtol):
-            rank, anchor = index, row["rms"]
+        if row["objective_rms"] - anchor > _tie_width(anchor, tie_atol, tie_rtol):
+            rank, anchor = index, row["objective_rms"]
         row.update(rank=rank, tied_best_ids=tied, near_best=row["frame_id"] in tied)
     return rows
 

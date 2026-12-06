@@ -45,9 +45,17 @@ def download(page, label):
 
 def set_number(page, name, value):
     number = page.get_by_label(name, exact=True).last
-    number.fill(value)
-    number.press("Enter")
-    expect(number).to_have_value(re.compile(rf"^{re.escape(value)}0*$"))
+    expected = re.compile(rf"^{re.escape(value)}0*$")
+    # Enabling a scan can replace its controls while a rerun finishes.
+    for attempt in range(3):
+        number.fill(value)
+        number.press("Enter")
+        try:
+            expect(number).to_have_value(expected, timeout=2500)
+            return
+        except AssertionError:
+            if attempt == 2:
+                raise
 
 
 def select(page, name, option):
@@ -118,7 +126,7 @@ def check_keyboard(page):
 
 
 def check_scans(page):
-    if APP_VERSION == "2.0.4":
+    if APP_VERSION in ("2.0.4", "3.0.0"):
         expect(page.get_by_role("combobox", name="Domain mode", exact=True)).to_have_count(0)
         expect(page.get_by_role("heading", name="Atomic Scattering & Contrast")).to_be_visible()
     else:
@@ -192,7 +200,7 @@ def main():
         page.close()
         page = new_page(browser, errors)
         scans = check_scans(page)
-        if APP_VERSION == "2.0.4":
+        if APP_VERSION in ("2.0.4", "3.0.0"):
             page.close()
             page = new_page(browser, errors)
             check_full_domain(page)

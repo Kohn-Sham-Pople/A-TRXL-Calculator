@@ -12,10 +12,12 @@ URL = os.environ.get("ATRXL_APP_URL", "http://127.0.0.1:8505")
 DATA = Path(os.environ.get("ATRXL_TEST_DATA", "/workspace/atrxl-v2-testdata")) / "public"
 SCREENSHOTS = os.environ.get("ATRXL_SCREENSHOTS")
 APP_VERSION = os.environ.get("ATRXL_APP_VERSION", "2.0.3")
-FULL_DOMAIN = APP_VERSION == "2.0.4"
+FULL_DOMAIN = APP_VERSION in ("2.0.4", "3.0.0")
 ATOMIC = "Atomic Scattering & Contrast" if FULL_DOMAIN else "Calculator"
 MOLECULAR = "Molecular Scattering & Contrast" if FULL_DOMAIN else "Debye Scattering & Double Difference"
 WORKSPACES = ["Home", ATOMIC, MOLECULAR, "About / Scientific Notes"]
+if APP_VERSION == "3.0.0":
+    WORKSPACES.insert(3, "Structural Recovery & Inverse Analysis")
 
 
 def combo(page, key):
@@ -253,7 +255,7 @@ def check_path_hover(page, before, j):
 def test_molecular(page):
     expect(page.get_by_role("heading", name=f"A-TRXL Calculator v{APP_VERSION}")).to_be_visible()
     workspace = page.get_by_role("radiogroup", name="Workspace")
-    expect(workspace.get_by_role("radio")).to_have_count(4)
+    expect(workspace.get_by_role("radio")).to_have_count(len(WORKSPACES))
     assert [label.strip() for label in workspace.locator("label").all_text_contents()] == WORKSPACES
     workspace.get_by_text(WORKSPACES[2], exact=True).click()
     page.locator("input[type=file]").set_input_files(str(DATA / "dvb_scan_revA.02.log"))
