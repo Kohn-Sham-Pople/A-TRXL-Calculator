@@ -9,7 +9,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-from browser_molecular_v203 import choose as choose_widget, download, number as set_number, scope, watch_reruns
+from browser_molecular_v203 import choose as choose_widget, download, scope, watch_reruns
 
 ROOT = Path(__file__).resolve().parents[1]
 URL = os.environ.get("ATRXL_APP_URL", "http://127.0.0.1:8512")
@@ -40,7 +40,10 @@ def choose(page, key, option):
 
 
 def number(page, label, value):
-    rerun(page, lambda: set_number(page, label, value))
+    field = page.get_by_label(label, exact=True).filter(visible=True).last
+    field.fill(str(value))
+    rerun(page, lambda: field.press("Enter"))
+    assert float(field.input_value()) == float(value)
 
 
 def activate(page, name):

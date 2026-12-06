@@ -1,0 +1,50 @@
+{
+  "version": "3.0.0",
+  "implementation_commit": "a22410b40da02e5aaf1e9b224e51511da997d3de",
+  "baseline": {
+    "passed": 911,
+    "failed": 0,
+    "skipped": 156
+  },
+  "stage3": {
+    "passed": 917,
+    "failed": 0,
+    "skipped": 156,
+    "added_passing": 6
+  },
+  "historical_skips": {
+    "original_phase2_curves": 144,
+    "original_static_float64": 9,
+    "previous_gaussian": 3
+  },
+  "stage1": {
+    "known_p_full_rank": 13,
+    "free_p_full_rank": 10,
+    "recovered": 10,
+    "zero_signal_controls": 4,
+    "free_p_recovered": 4,
+    "svd_evaluations": 56
+  },
+  "stage2": {
+    "step35_records": 1680,
+    "step36_fits": 77,
+    "step37_cases": 23
+  },
+  "chromium_version": "156.0.8078.79",
+  "chromium": {
+    "legacy_scattering": "PASS",
+    "molecular_transfer": "PASS",
+    "external_csv": "PASS",
+    "candidate_search": "PASS",
+    "advanced": "PASS"
+  },
+  "packaging": {
+    "linux_wheel": "PASS",
+    "windows": "UNVERIFIED"
+  },
+  "final_gate": {
+    "available_suite": "PASS",
+    "historical_suite": "PARTIAL PASS",
+    "user_release_approval": "PENDING"
+  }
+}

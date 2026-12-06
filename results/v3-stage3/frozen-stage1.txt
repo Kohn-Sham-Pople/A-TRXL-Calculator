@@ -1,0 +1,27 @@
+{
+  "status": "PASS",
+  "counts": {
+    "known_p_full_rank": 13,
+    "free_p_full_rank": 10,
+    "recovered": 10,
+    "zero_signal_controls": 4,
+    "free_p_recovered": 4,
+    "svd_evaluations": 56
+  },
+  "composite_condition": 119.01963491227735,
+  "max_errors": {
+    "parameter_A": 2.871314297436811e-14,
+    "relative_l2": 1.4688140823608012e-13,
+    "rms_e2": 3.297457177927953e-14,
+    "standard_vs_frozen_e2": 1.4033219031261979e-13,
+    "frozen_float64_vs_mp65_e2": 2.24370522161621e-12,
+    "ordered_vs_frozen_e2": 5.595524044110789e-14,
+    "standard_vs_ordered_e2": 1.5276668818842154e-13,
+    "frozen_raw_jacobian": 3.170796958329447e-13,
+    "five_point_jacobian": 4.324931524024578e-09,
+    "singular_value": 1.7763568394002505e-14,
+    "svd_reconstruction": 6.5503158452884236e-15,
+    "weak_direction_sign_invariant": 5.190292640122607e-14
+  },
+  "elapsed_seconds": 46.31661886500024
+}
