@@ -1,0 +1,87 @@
+{
+  "status": "PASS",
+  "source": "XrayDB_primary",
+  "scenario": "realistic_native",
+  "energies_keV": [
+    13.45,
+    12.0
+  ],
+  "q_points": 291,
+  "counts": {
+    "known_p_full_rank": 13,
+    "free_p_full_rank": 10,
+    "recovered": 10,
+    "zero_signal_controls": 4,
+    "free_p_recovered": 4,
+    "svd_evaluations": 56
+  },
+  "composite_condition": 119.01963491227735,
+  "max_errors": {
+    "parameter_A": 2.871314297436811e-14,
+    "relative_l2": 1.4688140823608012e-13,
+    "rms_e2": 3.297457177927953e-14,
+    "standard_vs_frozen_e2": 1.4033219031261979e-13,
+    "frozen_float64_vs_mp65_e2": 2.24370522161621e-12,
+    "ordered_vs_frozen_e2": 5.595524044110789e-14,
+    "standard_vs_ordered_e2": 1.5276668818842154e-13,
+    "frozen_raw_jacobian": 3.170796958329447e-13,
+    "five_point_jacobian": 4.324931524024578e-09,
+    "singular_value": 1.7763568394002505e-14,
+    "svd_reconstruction": 6.5503158452884236e-15,
+    "weak_direction_sign_invariant": 5.190292640122607e-14
+  },
+  "sha256": {
+    "data/frozen/step12_native_xraydb_4_5_8.nc": "c31596a60aaa9a985fa6895708a062eb65ea6c21a77374bd136323afd5577235",
+    "data/frozen/structural_parameter_registry.json": "af1f677eff1e7dfb976314cbced0b87c743742060a3cba34e178098bd47d77ba",
+    "data/frozen/synthetic_structures.xyz": "989a6ed288156d875e18020f49f706282b3c901247037ad9e422bb5f092dd028",
+    "data/frozen/synthetic_structures_with_variants.xyz": "b4feec503f9fd63fa954b9ad62a5b759d96be46f3c44e76f6d28bb42a4b42cfc",
+    "data/frozen/synthetic_observations_step32.nc": "ee6e4aa9853d2b745a1bd7e630cc19d48f85b1ccb02d212f022978af3cf1442b",
+    "data/frozen/synthetic_observations_step32_mp65_float64_view.nc": "29d998fdf5172e23e850b3004960c14d2dac9c632d8ad1b73a02768b577d7148",
+    "data/frozen/high_precision_four_intensity_mp65.csv.gz": "e3ea35266986c8e27614906203a057e4a73a2778d5a318a9ee62f16256b10e60",
+    "data/known_excitation_fraction_contract.json": "a0a8d3831ee8ed1c82f467f7172a861d624555e087f6fb2b89ba75c27f0f8288",
+    "data/upstream_step33/recovery_results_step33.json": "28091f86cb1e1f0613d2853d9c4eb4f678e292c888ec3bf355e41526f3bbac6a",
+    "results/jacobians_svd_step34.npz": "3e3afaada6758d43dd38161e59553a2fc2e96b463c316ce5ca933087f2a02f4d",
+    "results/svd_diagnostics_step34.json": "e2846f40d1360c378801a11ad2dba212d7bb412bb970b33e86f37eaad42d3908",
+    "data/frozen/ground_truth_cases_FOR_SCORING_ONLY.json": "ffa616df74e9b6fcd53101c98adeee76358e78398a2ade2d98939cce5251c069"
+  },
+  "candidate_check": [
+    {
+      "state": "C_VAR_BrC_LOCAL_v1",
+      "rank": 1,
+      "rms_e2": 3.189185605424079e-14,
+      "population": 1.0
+    },
+    {
+      "state": "C_VAR_BrBr_SEPARATION_v1",
+      "rank": 2,
+      "rms_e2": 0.11163923677888346,
+      "population": 0.9533530656225695
+    },
+    {
+      "state": "C_VAR_CC_STRETCH_v1",
+      "rank": 3,
+      "rms_e2": 5.602721063143711,
+      "population": 0.23512872066660764
+    },
+    {
+      "state": "C_REF_v1",
+      "rank": 4,
+      "rms_e2": 5.604547942281354,
+      "population": null
+    },
+    {
+      "state": "C_VAR_RIGID_v1",
+      "rank": 4,
+      "rms_e2": 5.604547942281354,
+      "population": null
+    }
+  ],
+  "elapsed_seconds": 46.31661886500024,
+  "python": "3.12.14",
+  "versions": {
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "xarray": "2026.9.0",
+    "xraydb": "4.5.8"
+  }
+}

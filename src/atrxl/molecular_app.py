@@ -8,7 +8,7 @@ from .calculator import SOURCE_LABELS, edge_label, edge_offset
 from .debye import molecular_domain
 from .feasibility import RESTRICTION_LABEL
 from .feasibility_app import show_accessibility, show_q_range
-from .gaussian_parser import parse_geometry
+from .inverse_session import parse_uploaded, transfer_and_open
 from .geometry import align_frames, GeometryError
 from .geometry_explorer import explore
 from .molecular_path import render_path
@@ -18,11 +18,6 @@ from .sources import SOURCES, pair_edges
 from .validation import CalculationError, WORKSPACE_DOMAIN, q_grid
 
 PRECISIONS = {"standard": "Fast", "high": "High precision"}
-
-
-@st.cache_data(show_spinner="Reading Gaussian / XYZ geometries…", max_entries=8)
-def parsed(raw, name):
-    return parse_geometry(raw, name)
 
 
 def uploads():
@@ -38,7 +33,7 @@ def uploads():
             continue
         seen.add(sha)
         try:
-            frames.extend(parsed(raw, upload.name))
+            frames.extend(parse_uploaded(raw, upload.name))
         except (GeometryError, ValueError) as exc:
             st.error(f"{upload.name} · {exc}")
     if len({f.frame_id for f in frames}) != len(frames):
@@ -139,6 +134,11 @@ def render_workspace():
             st.error(str(exc))
     saved = st.session_state.get("molecular_result")
     if saved and saved["signature"] == signature:
+        st.button("Send to Inverse Analysis", key="molecular_send_inverse",
+                  on_click=transfer_and_open, args=(saved,),
+                  disabled=not saved["metadata"]["physical_feasibility"]["evaluated_indices"])
+        if message := st.session_state.get("inv_transfer_error"):
+            st.error(message)
         render(saved, profile, selection)
     elif saved:
         st.info("Scattering inputs changed. Calculate again; old results are hidden.")

@@ -1,0 +1,35 @@
+........................................................................ [  8%]
+........................................................................ [ 16%]
+........................................................................ [ 24%]
+........................................................................ [ 33%]
+........................................................................ [ 41%]
+........................................................................ [ 49%]
+........................................................................ [ 57%]
+........................................................................ [ 66%]
+.............................sss......................ssssssssssssssssss [ 74%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 82%]
+sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss......... [ 91%]
+........................................................................ [ 99%]
+......                                                                   [100%]
+=============================== warnings summary ===============================
+tests/test_full_sources.py::test_mode_specific_results_and_csv_json[XrayDB]
+tests/test_full_sources.py::test_mode_specific_results_and_csv_json[XrayDB]
+tests/test_full_sources.py::test_mode_specific_results_and_csv_json[Henke]
+tests/test_full_sources.py::test_mode_specific_results_and_csv_json[Henke]
+tests/test_full_sources.py::test_mode_specific_results_and_csv_json[NIST]
+tests/test_full_sources.py::test_mode_specific_results_and_csv_json[NIST]
+  /workspace/A-TRXL-Calculator/tests/test_full_sources.py:132: Pandas4Warning: The 'float_precision' argument is deprecated. Use the default float precision instead.
+    exported=pd.read_csv(BytesIO(csv_bytes(frame)),float_precision='round_trip')
+
+tests/test_science.py::test_export_full_precision
+  /workspace/A-TRXL-Calculator/tests/test_science.py:125: Pandas4Warning: The 'float_precision' argument is deprecated. Use the default float precision instead.
+    read=pd.read_csv(BytesIO(csv_bytes(frame)),float_precision='round_trip')
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_gaussian_parser_v2.py:23: External real Gaussian sample absent: /workspace/work/atrxl-testdata/user/opt.out
+SKIPPED [1] tests/test_gaussian_parser_v2.py:34: External real Gaussian sample absent: /workspace/work/atrxl-testdata/user/irc.out
+SKIPPED [1] tests/test_gaussian_parser_v2.py:50: External real Gaussian sample absent: /workspace/work/atrxl-testdata/user/scan.out
+SKIPPED [144] tests/test_phase2_golden_v2.py:42: External frozen Phase 2 reference missing; never substitute generated data
+SKIPPED [9] tests/test_phase2_golden_v2.py:65: External frozen Phase 2 reference missing; never substitute generated data
+714 passed, 156 skipped, 7 warnings in 105.44s (0:01:45)

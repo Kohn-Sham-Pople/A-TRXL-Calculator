@@ -1,0 +1,29 @@
+{
+  "factor_source": "native XrayDB 4.5.8",
+  "measurements": [
+    {
+      "atoms": 4,
+      "frames": 200,
+      "physical_q_points": 291,
+      "context_seconds": 0.3163354440002877,
+      "search_seconds": 0.4865473199997723,
+      "mean_augmented_jacobian_seconds": 0.002659611200033396
+    },
+    {
+      "atoms": 20,
+      "frames": 200,
+      "physical_q_points": 291,
+      "context_seconds": 0.080414187000315,
+      "search_seconds": 3.992237821999879,
+      "mean_augmented_jacobian_seconds": 0.03885939580013655
+    },
+    {
+      "atoms": 80,
+      "frames": 30,
+      "physical_q_points": 291,
+      "context_seconds": 0.34394331100065756,
+      "search_seconds": 7.985077157999513,
+      "mean_augmented_jacobian_seconds": 0.25625431799999204
+    }
+  ]
+}

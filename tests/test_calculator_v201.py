@@ -8,6 +8,7 @@ import pytest
 import xraydb
 from streamlit.testing.v1 import AppTest
 
+from atrxl import __version__
 from atrxl.calculator import ENERGY_SAMPLES, SCAN_COLUMNS, SOURCE_LABELS, edge_offset, run_calculation
 from atrxl.export import calculate, calculate_w, csv_bytes, energy_scan, results_json
 from atrxl.sources import pair_domain, pair_edges
@@ -63,7 +64,7 @@ def test_comparison_overlays_use_same_grids_and_link_exports(output, variable):
     )
     assert meta["primary_source"] == "NIST"
     assert meta["comparison_sources"] == ["Henke", "XrayDB"]
-    assert meta["scan_variable"] == variable and meta["calculator_version"] == "2.0.4"
+    assert meta["scan_variable"] == variable and meta["calculator_version"] == __version__
     assert meta["source_failures"] == {}
     assert frame.source.unique().tolist() == ["NIST", "Henke", "XrayDB"]
     if variable == "q":

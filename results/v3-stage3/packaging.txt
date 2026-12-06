@@ -1,0 +1,26 @@
+WARNING: The directory '/home/agent/.cache/pip' or its parent directory is not owned or is not writable by the current user. The cache has been disabled. Check the permissions and owner of that directory. If executing pip with sudo, you should use sudo's -H flag.
+Processing /workspace/A-TRXL-Calculator
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Getting requirements to build wheel: started
+  Getting requirements to build wheel: finished with status 'done'
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: atrxl-calculator
+  Building wheel for atrxl-calculator (pyproject.toml): started
+  Building wheel for atrxl-calculator (pyproject.toml): finished with status 'done'
+  Created wheel for atrxl-calculator: filename=atrxl_calculator-3.0.0-py3-none-any.whl size=1811761 sha256=ffe7b9003536bfd22942e8caf5dd30d98180b8bffb8be298764332032c02590c
+  Stored in directory: /tmp/pip-ephem-wheel-cache-o0l0vf73/wheels/3a/b5/a4/1ed6ba7ad4136fe63f31eb1e2e410553fd0df669d745b8dc07
+Successfully built atrxl-calculator
+WARNING: The directory '/home/agent/.cache/pip' or its parent directory is not owned or is not writable by the current user. The cache has been disabled. Check the permissions and owner of that directory. If executing pip with sudo, you should use sudo's -H flag.
+Processing /workspace/work/stage3/final-wheel/atrxl_calculator-3.0.0-py3-none-any.whl
+Installing collected packages: atrxl-calculator
+  Attempting uninstall: atrxl-calculator
+    Found existing installation: atrxl-calculator 3.0.0
+    Uninstalling atrxl-calculator-3.0.0:
+      Successfully uninstalled atrxl-calculator-3.0.0
+Successfully installed atrxl-calculator-3.0.0
+WARNING: The directory '/home/agent/.cache/pip' or its parent directory is not owned or is not writable by the current user. The cache has been disabled. Check the permissions and owner of that directory. If executing pip with sudo, you should use sudo's -H flag.
+No broken requirements found.
+2026-12-07 00:17:19.603 WARNING streamlit.runtime.scriptrunner_utils.script_run_context: Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+Installed wheel 3.0.0: app startup and inverse navigation passed outside the repository.

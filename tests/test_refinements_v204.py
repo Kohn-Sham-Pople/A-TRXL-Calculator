@@ -11,7 +11,7 @@ from atrxl.geometry import make_frame
 from atrxl.molecular_path import annotate_frames, heatmap_hover_rows
 
 APP = Path(__file__).resolve().parents[1] / "app.py"
-PAGES = ["Home", "Atomic Scattering & Contrast", "Molecular Scattering & Contrast", "About / Scientific Notes"]
+PAGES = ["Home", "Atomic Scattering & Contrast", "Molecular Scattering & Contrast", "Structural Recovery & Inverse Analysis", "About / Scientific Notes"]
 
 
 def test_workspace_navigation_and_unified_atomic_policy():

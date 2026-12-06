@@ -1,19 +1,22 @@
-# A-TRXL Calculator v2.0.4
+# A-TRXL Calculator v3.0.0
 
 Atomic Scattering & Contrast에서 Single-point W/ΔW, 독립적인 Efar/Enear 및 q Scan, 소스 비교를 실행합니다.
 Molecular Scattering & Contrast에서는 Gaussian molecular geometries를 사용해
 coherent Debye intensity와 noise-free four-intensity double difference를 계산합니다.
 두 워크스페이스의 산란 인자는 neutral independent atom 모델을 사용합니다.
+Structural Recovery & Inverse Analysis에서는 관측값, 참조 구조와 Cartesian 파라미터를
+선택해 후보 구조 탐색, 연속 정련, 식별성 및 고급 민감도 분석을 실행합니다.
+[Phase 3 GUI 사용법](docs/Structural_Recovery_Workspace.md)
 
 ## Windows / Anaconda Prompt 설치
 
-GitHub의 `atrxl-calculator-v2.0.4` branch를 선택해 내려받거나 clone한 뒤,
+GitHub의 `atrxl-calculator-v3.0.0` branch를 선택해 내려받거나 clone한 뒤,
 `app.py`가 있는 경로에서 실행합니다. 공백·Unicode·OneDrive 경로는 따옴표로 묶으세요.
 
 ```bat
 cd /d "C:\Users\사용자\OneDrive\연구\A-TRXL-Calculator"
-conda create -n atrxl-v2 python=3.12 pip -y
-conda activate atrxl-v2
+conda create -n atrxl-v3 python=3.12 pip -y
+conda activate atrxl-v3
 python -m pip install -r requirements.txt
 python -m pip install --no-deps -e .
 python -m pip check
@@ -24,7 +27,7 @@ python -m streamlit run app.py
 Local URL을 여세요. 종료는 Ctrl+C입니다. 업데이트 후에는 실행 중인 서버를 종료하고 다시 실행합니다.
 포트 충돌은 `python -m streamlit run app.py --server.port 8503`으로 해결할 수 있습니다.
 
-v2.0.4 테스트 환경은 Linux / Python 3.12.14입니다. Windows에서의 실행 검증은 별도로 필요합니다.
+v3.0.0 테스트 환경은 Linux / Python 3.12.14입니다. Windows에서의 실행 검증은 별도로 필요합니다.
 Windows Conda 환경 이름과 실행 명령은 위와 같습니다. 의존성 버전과 XrayDB 4.5.8,
 기존 atomic source tables 및 Phase 1 reference를 유지합니다.
 원소 선택기는 패키지에 포함된 HTML, CSS, JavaScript를 사용하며 별도 frontend 빌드가 필요 없습니다. 분자 그래프의 클릭 연결 자산도 같은 패키지에 포함됩니다.
@@ -218,3 +221,15 @@ pairs = pair_analysis(endpoints[0], endpoints[-1], q, target_element='Br')
 ```
 
 위 scientific modules는 Streamlit 없이 import·실행할 수 있으며 Gaussian을 실행하지 않습니다.
+
+## Phase 3 development
+
+The Stage 1 Python inverse core is available on the v3.0.0 development branch.
+See the [inverse API and frozen benchmark guide](docs/Inverse_Stage1_API.md).
+
+See the [Stage 2 advanced analysis API](docs/Advanced_Stage2_API.md) for joint
+energy fitting, competing structural models, mismatch analysis, and validation.
+
+## Stage 3 검증
+
+[최종 검증 보고서](ATRXL_v3_Stage3_Final_Report.md) · [릴리스 판정](ATRXL_v3_Final_Release_Gate.md) · [변경 기록](CHANGELOG.md)
