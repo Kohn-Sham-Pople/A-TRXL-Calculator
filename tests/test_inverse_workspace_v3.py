@@ -142,6 +142,6 @@ def test_editor_validation_work_limit_and_source_domain():
 
 
 def test_version_consistency():
-    assert __version__ == "3.0.0"
+    assert __version__ == "3.0.1"
     import tomllib
     assert tomllib.loads((APP.parent / "pyproject.toml").read_text())["project"]["version"] == __version__

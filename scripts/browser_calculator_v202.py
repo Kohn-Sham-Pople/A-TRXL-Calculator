@@ -126,7 +126,7 @@ def check_keyboard(page):
 
 
 def check_scans(page):
-    if APP_VERSION in ("2.0.4", "3.0.0"):
+    if APP_VERSION == "2.0.4" or APP_VERSION.startswith("3."):
         expect(page.get_by_role("combobox", name="Domain mode", exact=True)).to_have_count(0)
         expect(page.get_by_role("heading", name="Atomic Scattering & Contrast")).to_be_visible()
     else:
@@ -200,7 +200,7 @@ def main():
         page.close()
         page = new_page(browser, errors)
         scans = check_scans(page)
-        if APP_VERSION in ("2.0.4", "3.0.0"):
+        if APP_VERSION == "2.0.4" or APP_VERSION.startswith("3."):
             page.close()
             page = new_page(browser, errors)
             check_full_domain(page)

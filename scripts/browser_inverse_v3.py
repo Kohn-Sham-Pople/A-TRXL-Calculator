@@ -14,6 +14,7 @@ from browser_molecular_v203 import choose as choose_widget, download, scope, wat
 ROOT = Path(__file__).resolve().parents[1]
 URL = os.environ.get("ATRXL_APP_URL", "http://127.0.0.1:8512")
 OUT = Path(os.environ.get("ATRXL_SCREENSHOTS", "/tmp/atrxl-v3-screenshots"))
+APP_VERSION = os.environ.get("ATRXL_APP_VERSION", "3.0.0")
 WORKSPACE = "Structural Recovery & Inverse Analysis"
 
 
@@ -219,7 +220,7 @@ def external(page):
 def legacy_scattering(page):
     click_run(page, "Calculate")
     atomic = json.loads(download(page, "single_point JSON"))
-    assert atomic["metadata"]["calculator_version"] == "3.0.0"
+    assert atomic["metadata"]["calculator_version"] == APP_VERSION
     assert "delta_W_e2" in atomic["results"][0]
     assert b"delta_W_e2" in download(page, "single_point CSV")
     print("PASS atomic calculation and downloads", flush=True)
@@ -264,7 +265,7 @@ def main():
             errors = []
             page.on("pageerror", lambda err: errors.append(str(err)))
             page.goto(URL)
-            expect(page.get_by_role("heading", name="A-TRXL Calculator v3.0.0")).to_be_visible()
+            expect(page.get_by_role("heading", name=f"A-TRXL Calculator v{APP_VERSION}")).to_be_visible()
             for workflow in steps:
                 workflow(page)
                 print(f"PASS {workflow.__name__}", flush=True)

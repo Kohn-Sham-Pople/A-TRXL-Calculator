@@ -7,7 +7,7 @@ import streamlit as st
 
 from .geometry import make_frame
 from .inverse import candidate_search, refine
-from .inverse_session import ERRORS, INVERSE_PAGE, context_for, parse_uploaded, run_result, signature
+from .inverse_session import ERRORS, INVERSE_PAGE, context_for, parse_uploads, run_result, signature
 from .inverse_ui_advanced import advanced_workspace
 from .inverse_ui_inputs import GEOMETRY_EXT, frame_label, model_controls, observations_input, uploader
 from .inverse_ui_results import download_csv, download_json, fmt, geometry_panels, plot_curves, render_fit
@@ -104,8 +104,8 @@ def candidate_panel(dataset):
         demo = False
     frames = demo_candidates(reference) if demo else []
     try:
-        for name, raw in uploaded or ():
-            frames.extend(parse_uploaded(raw, name))
+        if uploaded:
+            frames.extend(parse_uploads("candidates", uploaded))
         if len({f.frame_id for f in frames}) != len(frames):
             raise CalculationError("Candidate frame identities repeat. Remove duplicate files.")
     except ERRORS as exc:
@@ -174,7 +174,7 @@ def render_inverse():
     st.caption("Fit Cartesian structure and excitation fraction to molecular scattering observations.")
     data_tab, model_tab, search_tab, refine_tab, advanced_tab = st.tabs(
         ["Observation & reference", "Structural model", "Candidate search", "Refinement & identifiability", "Advanced analysis"],
-        key="inv_pref_workspace_tab",
+        key="inv_pref_workspace_tab", on_change="rerun",
     )
     with data_tab:
         dataset = observations_input()

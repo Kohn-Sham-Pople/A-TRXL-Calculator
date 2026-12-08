@@ -187,8 +187,7 @@ def render_path(reference, eligible, uploaded, q_bounds, near, far, source, mode
                     (all_points or start <= f.frame_index <= end)]
         excluded_ids = {f.frame_id for f in excluded}
         chosen = sorted([*chosen, *excluded], key=lambda f: f.frame_index)
-    signature = (tuple((f.frame_id, f.source_file) for f in uploaded), reference.frame_id,
-                 reference.fingerprint, tuple(f.frame_id for f in chosen),
+    signature = (reference.frame_id, reference.fingerprint, tuple(f.frame_id for f in chosen), excluded_ids,
                  q_bounds, near, far, source, mode, precision, restriction)
     if st.button("Calculate Path Evolution", key="molecular_batch", disabled=not chosen):
         st.session_state.pop("molecular_path", None)

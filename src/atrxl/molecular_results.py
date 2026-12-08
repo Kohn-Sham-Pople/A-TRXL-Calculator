@@ -136,6 +136,7 @@ def evaluate(reference, target, q, near, far, source, mode, precision, restricti
             failures[other] = str(exc)
     meta.update(source_comparison_metadata=comparisons_meta, source_failures=failures)
     return {"table": table, "metadata": meta, "classes": classes, "comparisons": comparisons_out,
+            "pair_distances": pair_distances_table(reference, target, target_element),
             "shade": shade, "reference": reference, "target": target}
 
 
@@ -149,9 +150,8 @@ def plot(q, series, title, ylabel, shade, key):
                        key + ".png", "image/png", on_click="ignore")
 
 
-def show_pairs(result, target_element):
+def show_pairs(table):
     with st.expander("Atomic Pair Analysis"):
-        table = pair_distances_table(result["reference"], result["target"], target_element)
         a, b, c = st.columns(3)
         scope = a.selectbox("Pair class", ["All pairs", "Target-related pairs", *CLASSES], key="molecular_pair_class")
         pair = b.selectbox("Element pair", ["All element pairs", *sorted(table.element_pair.unique())],
@@ -220,4 +220,4 @@ def render(result, profile, selection):
             st.caption(warning)
         st.json(normal({"physical_feasibility": physical, "precision": meta["precision"],
                         "source": meta["source"], "energy_profile": profile}), expanded=False)
-    show_pairs(result, meta["target_anomalous_element"])
+    show_pairs(result["pair_distances"])

@@ -1,5 +1,7 @@
 """Check replacement Gaussian files against raw records, independently of cclib."""
 
+from collections import Counter
+from decimal import Decimal
 from pathlib import Path
 import os
 import re
@@ -8,6 +10,7 @@ import numpy as np
 import pytest
 
 from atrxl.gaussian_parser import parse_geometry
+from atrxl.energy_profile import TS_REFERENCE, energy_profile
 
 NUMBER = r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[DEde][+-]?\d+)?"
 SCF = re.compile(r"SCF Done:[^\n]*?=\s*(" + NUMBER + r")\s+A\.U\.")
@@ -123,12 +126,17 @@ def test_replacement_relaxed_scan():
 
 def test_replacement_forward_irc():
     path, raw = fixture_file("irc.out")
+    if supplied := os.environ.get("ATRXL_V301_IRC"):
+        path = Path(supplied)
+        raw = path.read_text(encoding="utf-8")
     lines = raw.splitlines()
     evaluated = evaluations(lines, "Input orientation:", retain_unevaluated=True)
     summary = raw.split("Summary of reaction path following", 1)[1].split("Total number of points:", 1)[0]
-    summary_rows = re.findall(r"(?m)^\s*(\d+)\s+" + NUMBER + r"\s+(" + NUMBER + r")\s*$", summary)
-    coordinates = {int(idx) - 1: numeric(value) for idx, value in summary_rows}
-    assert coordinates.pop(0) == 0
+    summary_rows = re.findall(r"(?m)^\s*(\d+)\s+(" + NUMBER + r")\s+(" + NUMBER + r")\s*$", summary)
+    counts = Counter(numeric(coordinate) for _, _, coordinate in summary_rows)
+    assert all(count == 1 for count in counts.values()) and 0.0 in counts
+    by_coord = {numeric(coordinate): (int(row), Decimal(energy)) for row, energy, coordinate in summary_rows}
+    ts = Decimal(re.search(r"Energies reported relative to the TS energy of\s+(" + NUMBER + ")", raw)[1])
     endpoints = {}
     marker = re.compile(r"\s*Point Number:\s*(\d+)\s+Path Number:\s*(\d+)\s*$")
     for i, line in enumerate(lines):
@@ -139,10 +147,12 @@ def test_replacement_forward_irc():
             prefix = "\n".join(lines[max(0, i - 40):i])
             correction = re.findall(r"Corrected End Point Energy\s*=\s*(" + NUMBER + ")", prefix)
             assert correction and "Delta-x Convergence Met" in prefix
-            endpoints[point] = (xyz, path_index, numeric(correction[-1]))
+            tail = "\n".join(lines[i + 3:i + len(xyz[0]) + 14])
+            coord = numeric(re.search(r"NET REACTION COORDINATE UP TO THIS POINT\s*=\s*(" + NUMBER + ")", tail)[1])
+            endpoints[point] = (xyz, path_index, numeric(correction[-1]), coord)
     assert re.search(r"Point Number\s+1 in FORWARD path direction", raw)
     assert len(endpoints) == int(re.search(r"Total number of points:\s*(\d+)", raw)[1])
-    assert endpoints.keys() == coordinates.keys()
+    assert {coord for _, _, _, coord in endpoints.values()} == by_coord.keys() - {0.0}
     frames = parse_geometry(path)
     assert len({frame.frame_id for frame in frames}) == len(frames)
     assert all(frame.irc_direction == "forward" and frame.calculation_type == "IRC" for frame in frames)
@@ -156,12 +166,22 @@ def test_replacement_forward_irc():
     assert [frame.metadata["irc_point_number"] for frame in accepted] == sorted(endpoints)
     for frame in accepted:
         point = frame.metadata["irc_point_number"]
-        xyz, path_index, correction = endpoints[point]
+        xyz, path_index, correction, coord = endpoints[point]
         assert_geometry(frame, xyz)
         assert frame.metadata["irc_path_number"] == path_index
-        assert frame.scan_coordinate == coordinates[point]
+        assert frame.scan_coordinate == coord
         assert frame.metadata["corrected_endpoint_energy_raw"] == correction
         assert frame.convergence_status == "irc_corrector_converged"
         assert not any(geometry == xyz and scf is not None for geometry, scf, _ in evaluated)
         assert_scf(frame, None)
         assert frame.metadata["ts_reference"] != "explicit point zero"
+        row, relative = by_coord[coord]
+        native = frame.metadata["irc_summary_energy"]
+        assert native["summary_row_number"] == row and row != point
+        assert native["absolute_hartree"] == float(ts + relative)
+        assert native["ts_relative_hartree"] == float(relative)
+        assert native["unit"] == "Hartree"
+    for unit, factor in (("Hartree", 1), ("eV", HARTREE_TO_EV), ("kcal/mol", 627.50947414), ("kJ/mol", 2625.4996398)):
+        expected = [by_coord[coord][1] for *_, coord in endpoints.values()]
+        np.testing.assert_allclose(energy_profile(accepted, unit, TS_REFERENCE)[0],
+                                   np.array(expected, dtype=float) * factor, rtol=1e-12)

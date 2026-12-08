@@ -13,7 +13,7 @@ from .difference import double_difference
 from .geometry import make_frame
 from .geometry_visualization import molecule_figure
 from .inverse import CartesianMode, Observation, StructuralModel, UNITS, cartesian_displacement, pair_stretch, synthetic_observation
-from .inverse_session import Dataset, ERRORS, TRANSFER, capture_upload, parse_uploaded, run_result, signature
+from .inverse_session import Dataset, ERRORS, TRANSFER, capture_upload, clear_upload, parse_uploads, run_result, signature
 from .sources import LEGACY_SOURCES, SOURCES
 from .validation import CalculationError, WORKSPACE_DOMAIN, q_grid
 
@@ -26,8 +26,13 @@ def uploader(label, slot, extensions, *, multiple=False):
     storage = f"inv_upload_{slot}"
     key = f"inv_file_{slot}"
     st.file_uploader(label, type=extensions, accept_multiple_files=multiple,
-                     key=key, on_change=capture_upload, args=(key, storage))
-    return st.session_state.get(storage)
+                     key=key, on_change=capture_upload, args=(key, slot))
+    saved = st.session_state.get(storage)
+    if saved:
+        names = ", ".join(name for name, _ in saved) if multiple else saved[0]
+        st.caption(f"Workspace upload · {names}")
+        st.button(f"Remove {label.lower()}", key=f"inv_clear_{slot}", on_click=clear_upload, args=(key, slot))
+    return saved
 
 
 def frame_label(frame):
@@ -39,10 +44,11 @@ def reference_input():
     if not upload:
         return None
     try:
-        name, content = upload
-        frames = parse_uploaded(content, name)
-        return st.selectbox("Reference frame", frames, format_func=frame_label, key="inv_reference_frame",
-                            accept_new_options=False)
+        frames = parse_uploads("reference", (upload,))
+        by_id = {frame.frame_id: frame for frame in frames}
+        selected = st.selectbox("Reference frame", list(by_id), format_func=lambda fid: frame_label(by_id[fid]),
+                                key="inv_pref_reference_frame")
+        return by_id[selected]
     except ERRORS as exc:
         st.error(str(exc))
         return None

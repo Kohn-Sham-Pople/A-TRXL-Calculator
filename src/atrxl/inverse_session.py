@@ -12,8 +12,8 @@ from .geometry import GeometryFrame
 from .inverse import InverseForward, Observation
 from .multi_energy import JointForward
 from .stage2_export import analysis_json
+from .workspace_state import INVERSE as INVERSE_PAGE
 
-INVERSE_PAGE = "Structural Recovery & Inverse Analysis"
 TRANSFER = "inv_transfer"
 ERRORS = (ValueError, ArithmeticError, TypeError)
 
@@ -22,43 +22,34 @@ def signature(*parts):
     return sha256(analysis_json(parts).encode()).hexdigest()
 
 
-def preserve_preferences():
-    # Streamlit clears inactive widgets. These plain-value controls are safe to
-    # retain across workspaces. Upload widgets and buttons use separate keys.
-    advancing = st.session_state.get("inv_pref_advanced", "Multi-energy")
-    mode = st.session_state.get("inv_pref_input", "Synthetic Benchmark")
-    away = st.session_state.get("page") != INVERSE_PAGE
-    for key in tuple(st.session_state):
-        if not key.startswith("inv_pref_"):
-            continue
-        hidden = (
-            (key.startswith("inv_pref_truth_") or key.startswith("inv_pref_mismatch_")) and advancing != "Model mismatch"
-            or key.startswith("inv_pref_compare_") and advancing != "Competing models"
-            or key.startswith("inv_pref_energy_") and advancing != "Multi-energy"
-            or key.startswith("inv_pref_csv_") and mode != "External CSV"
-        )
-        if away or hidden:
-            st.session_state[key] = st.session_state[key]
+def parse_uploads(slot, uploads):
+    """Parse the currently attached library once and release replaced libraries."""
+    key = f"inv_parsed_{slot}"
+    saved = st.session_state.get(key)
+    if saved is None or saved[0] != uploads:
+        previous = {} if saved is None else dict(zip(saved[0], saved[1]))
+        parsed = [previous[item] if item in previous else parse_geometry(item[1], item[0]) for item in uploads]
+        saved = uploads, parsed
+        st.session_state[key] = saved
+    return [frame for frames in saved[1] for frame in frames]
 
 
-def parse_uploaded(raw, name):
-    """Small per-session cache, including forward workspace uploads."""
-    cache = st.session_state.setdefault("private_geometry_cache", {})
-    key = (sha256(raw).hexdigest(), name)
-    if key not in cache:
-        result = parse_geometry(raw, name)
-        if len(cache) >= 8:
-            del cache[next(iter(cache))]
-        cache[key] = result
-    return cache[key]
-
-
-def capture_upload(widget, storage):
+def capture_upload(widget, slot):
     value = st.session_state[widget]
-    st.session_state[storage] = (
+    st.session_state[f"inv_upload_{slot}"] = (
         tuple((item.name, item.getvalue()) for item in value) if isinstance(value, list)
         else (value.name, value.getvalue()) if value else None
     )
+    if not value:
+        st.session_state.pop(f"inv_parsed_{slot}", None)
+
+
+def clear_upload(widget, slot):
+    st.session_state.pop(widget, None)
+    st.session_state.pop(f"inv_upload_{slot}", None)
+    st.session_state.pop(f"inv_parsed_{slot}", None)
+    result_slot = "candidates" if slot == "candidates" else "csv_input"
+    st.session_state.pop(f"inv_result_{result_slot}", None)
 
 
 @dataclass(frozen=True, eq=False)

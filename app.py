@@ -7,24 +7,24 @@ from atrxl import __version__
 from atrxl.calculator import SOURCE_LABELS
 from atrxl.sources import SOURCES, supported_elements
 from atrxl.validation import CalculationError
-from atrxl.inverse_session import INVERSE_PAGE, preserve_preferences
-
-preserve_preferences()
+from atrxl.workspace_state import ATOMIC, MOLECULAR, INVERSE, workspace_controls
 
 st.set_page_config(page_title=f'A-TRXL Calculator v{__version__}', page_icon='⚛', layout='wide')
 st.title(f'A-TRXL Calculator v{__version__}')
 st.caption('Neutral atoms • Physical q (Å⁻¹) • Photon energy (keV) • Pair coefficients (electrons²)')
 page = st.sidebar.radio(
-    'Workspace', ['Home', 'Atomic Scattering & Contrast', 'Molecular Scattering & Contrast', INVERSE_PAGE, 'About / Scientific Notes'],
+    'Workspace', ['Home', ATOMIC, MOLECULAR, INVERSE, 'About / Scientific Notes'],
     index=1, key='page',
 )
 
-if page=='Molecular Scattering & Contrast':
+if page == MOLECULAR:
     from atrxl.molecular_app import render_workspace
-    render_workspace()
-elif page == INVERSE_PAGE:
+    with workspace_controls(page):
+        render_workspace()
+elif page == INVERSE:
     from atrxl.inverse_app import render_inverse
-    render_inverse()
+    with workspace_controls(page):
+        render_inverse()
 elif page=='Home':
     st.header('Choose a scattering workspace')
     st.write('**Atomic Scattering & Contrast** provides atomic scattering factors, pair weights and anomalous contrast.')
@@ -49,4 +49,5 @@ elif page=='About / Scientific Notes':
     st.caption('Original Phase 1 reference files are read-only. All full source tables are stored locally with URL/version/retrieval timestamp/SHA-256. No table download occurs during a calculation.')
 else:
     from atrxl.calculator_app import render_calculator
-    render_calculator()
+    with workspace_controls(page):
+        render_calculator()

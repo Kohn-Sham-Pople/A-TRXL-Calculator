@@ -1,5 +1,6 @@
 """Streamlit workflow for geometry-based Debye scattering."""
 import hashlib
+from dataclasses import dataclass
 
 import streamlit as st
 import xraydb
@@ -8,34 +9,70 @@ from .calculator import SOURCE_LABELS, edge_label, edge_offset
 from .debye import molecular_domain
 from .feasibility import RESTRICTION_LABEL
 from .feasibility_app import show_accessibility, show_q_range
-from .inverse_session import parse_uploaded, transfer_and_open
-from .geometry import align_frames, GeometryError
+from .inverse_session import transfer_and_open
+from .gaussian_parser import parse_geometry
+from .geometry import align_frames, GeometryError, GeometryFrame
 from .geometry_explorer import explore
 from .molecular_path import render_path
 from .molecular_results import evaluate, render
 from .molecular_viewers import show_viewers
 from .sources import SOURCES, pair_edges
 from .validation import CalculationError, WORKSPACE_DOMAIN, q_grid
+from .workspace_state import MOLECULAR_UPLOAD_REVISION
 
 PRECISIONS = {"standard": "Fast", "high": "High precision"}
 
 
-def uploads():
-    files = st.file_uploader("Gaussian / XYZ files (one or more)", type=["gjf", "com", "out", "log", "xyz"],
-                             accept_multiple_files=True, key="molecular_files")
-    frames = list(st.session_state.get("molecular_test_frames", []))
-    seen = set()
-    for upload in files or ():
+@dataclass(frozen=True)
+class ParsedUpload:
+    name: str
+    frames: tuple[GeometryFrame, ...] = ()
+    error: str | None = None
+
+
+def add_uploads(widget):
+    stored = st.session_state.setdefault("molecular_uploads", {})
+    for upload in st.session_state[widget]:
         raw = upload.getvalue()
         sha = hashlib.sha256(raw).hexdigest()
-        if sha in seen:
-            st.caption(f"{upload.name} · duplicate upload omitted")
+        if sha in stored:
             continue
-        seen.add(sha)
         try:
-            frames.extend(parse_uploaded(raw, upload.name))
+            stored[sha] = ParsedUpload(upload.name, tuple(parse_geometry(raw, upload.name)))
         except (GeometryError, ValueError) as exc:
-            st.error(f"{upload.name} · {exc}")
+            stored[sha] = ParsedUpload(upload.name, error=str(exc))
+
+
+def remove_upload(sha):
+    removed = st.session_state["molecular_uploads"].pop(sha)
+    ids = {frame.frame_id for frame in removed.frames}
+    result = st.session_state.get("molecular_result")
+    if result and ids.intersection((result["reference"].frame_id, result["target"].frame_id)):
+        st.session_state.pop("molecular_result")
+    path = st.session_state.get("molecular_path")
+    if path and (path[0][0] in ids or ids.intersection(path[0][2])):
+        st.session_state.pop("molecular_path")
+    # Empty the transient upload control so removed files can be selected again.
+    st.session_state[MOLECULAR_UPLOAD_REVISION] = st.session_state.get(MOLECULAR_UPLOAD_REVISION, 0) + 1
+
+
+def uploads():
+    revision = st.session_state.get(MOLECULAR_UPLOAD_REVISION, 0)
+    widget = f"molecular_files_{revision}" if revision else "molecular_files"
+    st.file_uploader("Gaussian / XYZ files (one or more)", type=["gjf", "com", "out", "log", "xyz"],
+                     accept_multiple_files=True, key=widget, on_change=add_uploads, args=(widget,))
+    frames = list(st.session_state.get("molecular_test_frames", []))
+    stored = st.session_state.get("molecular_uploads", {})
+    if stored:
+        st.markdown("**Workspace files**")
+    for sha, item in stored.items():
+        info, action = st.columns([3, 1])
+        if item.error:
+            info.error(f"{item.name} · {item.error}")
+        else:
+            info.caption(f"{item.name} · {len(item.frames)} structures · SHA-256 {sha}")
+            frames.extend(item.frames)
+        action.button(f"Remove {item.name}", key=f"molecular_remove_{sha}", on_click=remove_upload, args=(sha,))
     if len({f.frame_id for f in frames}) != len(frames):
         st.error("Duplicate frame identities. Remove repeated inputs.")
         return []
@@ -120,7 +157,7 @@ def render_workspace():
     show_accessibility(None, energies)
     show_q_range(qlo, qhi, energies, key="molecular_qhi")
     restriction = st.checkbox(RESTRICTION_LABEL, value=True, key="molecular_restrict_physical")
-    signature = (tuple((f.frame_id, f.source_file) for f in frames), reference.frame_id, target.frame_id, reference.fingerprint,
+    signature = (reference.frame_id, target.frame_id, reference.fingerprint,
                  target.fingerprint, source, near, far, qlo, qhi, step, precision, restriction,
                  target_element, tuple(comparisons))
     if st.button("Calculate molecular scattering", type="primary", key="molecular_calculate"):
