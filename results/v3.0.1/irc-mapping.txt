@@ -1,0 +1,8 @@
+Attached forward IRC, independently read from raw CURRENT STRUCTURE, NET coordinate and Energy/RxCoord tables.
+Baseline: 68 accepted structures, 0 displayed energy points.
+Hotfix: 68 accepted structures, 68 unique summary matches, 68 exact printed coordinate agreements.
+The summary contains 69 rows, including the TS energy origin without a corresponding accepted Cartesian structure.
+Accepted point numbers and summary row numbers differ by one in this sample.
+The absolute reconstruction from printed values and the raw corrector numbers differ by at most 0.000005 numerically.
+This lies inside combined decimal rounding. The comparison leaves the raw corrector unit unstated.
+No private coordinates, individual energies or source output records are included.
