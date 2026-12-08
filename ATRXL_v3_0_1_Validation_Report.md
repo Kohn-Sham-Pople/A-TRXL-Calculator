@@ -147,3 +147,5 @@ sha256sum --quiet -c SHA256SUMS.txt
 - 배포와 문서 · `pyproject.toml`, `src/atrxl/__init__.py`, `README.md`, `CHANGELOG.md`, `results/v3.0.1/`
 
 구현 커밋 · `7b07d5e72d6f5b05839fb3ea40cc4180ec00dccd`
+
+검증 자료 커밋 · `021e7e282c90213e973025c2501a6b0817282312`
