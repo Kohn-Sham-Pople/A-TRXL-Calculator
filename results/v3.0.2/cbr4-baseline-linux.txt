@@ -1,0 +1,7 @@
+Parsed converged endpoints 5 True
+Candidate completed False
+SVD operand ('float64', 'float64', 12, 8, 'ndarray') (604, 1)
+Refinement and serialization completed False rank 1
+Candidate completed True
+SVD operand ('float64', 'float64', 12, 8, 'ndarray') (604, 2)
+Refinement and serialization completed True rank 2

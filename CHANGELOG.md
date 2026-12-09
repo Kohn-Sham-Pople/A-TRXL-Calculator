@@ -1,5 +1,12 @@
 # Changelog
 
+## v3.0.2 · Development branch
+
+- Combined live displacement editing, structure fitting and identifiability in one tab. Candidate search remains independent and exports the selected XYZ.
+- Added energy-resolved molecular intensities, explicit energy contrasts and direct transfer of the full raw observation into multi-energy subset comparisons.
+- Consolidated pair displacement controls and made fixed amplitudes explicit. Kept the synthetic, competing-model and mismatch scientific implementations available for research validation.
+- Enforced native NumPy float64 scalar identity at the inverse numerical boundary and added Windows x64 regression coverage for NumPy 2.5.4 and 2.5.5.
+
 ## v3.0.1 · Development branch
 
 - Matched Gaussian IRC summary energies to accepted Cartesian endpoints using

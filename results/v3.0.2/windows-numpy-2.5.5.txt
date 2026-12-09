@@ -1,0 +1,11 @@
+GitHub Actions run 48256473490, job 148139352873. Successful extracted Windows x64 evidence.
+2026-12-09T07:57:51.0306059Z Microsoft Windows Server 2025
+2026-12-09T07:59:27.5167915Z Windows-2025Server-10.0.26100-SP0 {'python': 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\python.exe', 'numpy': ['2.5.5', 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\numpy\\__init__.py'], 'scipy': ['1.18.1', 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\scipy\\__init__.py'], 'float64': {'array': 'ndarray', 'name': 'float64', 'type': 'float64', 'num': 12, 'itemsize': 8}, 'longdouble': {'array': 'ndarray', 'name': 'float64', 'type': 'longdouble', 'num': 13, 'itemsize': 8}}
+2026-12-09T07:59:27.5169414Z Constructed public CBr4 geometries
+2026-12-09T07:59:28.9756738Z D free_p=False status=1 rank=1 array=ndarray dtype_type=float64 dtype_num=12 itemsize=8
+2026-12-09T07:59:28.9758055Z D free_p=True status=1 rank=2 array=ndarray dtype_type=float64 dtype_num=12 itemsize=8
+2026-12-09T07:59:28.9759311Z near free_p=False status=1 rank=1 array=ndarray dtype_type=float64 dtype_num=12 itemsize=8
+2026-12-09T07:59:28.9760696Z near free_p=True status=1 rank=2 array=ndarray dtype_type=float64 dtype_num=12 itemsize=8
+2026-12-09T07:59:28.9761683Z PASS 1E–4E comparisons on 604 common q points and export-ready diagnostics
+2026-12-09T07:59:36.7736336Z .........{'python': 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\python.exe', 'numpy': ['2.5.5', 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\numpy\\__init__.py'], 'scipy': ['1.18.1', 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\scipy\\__init__.py'], 'float64': {'array': 'ndarray', 'name': 'float64', 'type': 'float64', 'num': 12, 'itemsize': 8}, 'longdouble': {'array': 'ndarray', 'name': 'float64', 'type': 'longdouble', 'num': 13, 'itemsize': 8}}
+2026-12-09T07:59:37.4461369Z 12 passed in 7.07s
