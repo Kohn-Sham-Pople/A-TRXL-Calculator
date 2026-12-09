@@ -28,7 +28,13 @@ def _array(value, shape=None):
     try:
         if np.iscomplexobj(value):
             raise ValueError("complex input")
-        array = np.array(value, dtype=float, copy=True)
+        array = np.array(value, dtype=np.float64, copy=True)
+        # Equal-width dtypes can have different scalar identities. LAPACK's
+        # NumPy dispatch checks dtype.type, including on Windows x64.
+        if array.dtype.type is not np.float64:
+            native = np.empty(array.shape, dtype=np.float64)
+            np.copyto(native, array)
+            array = native
     except (TypeError, ValueError, OverflowError) as exc:
         raise CalculationError("Expected a real numeric array") from exc
     if (shape is not None and array.shape != shape) or not np.isfinite(array).all():
@@ -457,7 +463,13 @@ def diagnostics(jacobian, scales, *, rtol=1e-10, rank_tolerances=RANK_TOLERANCES
         raise CalculationError("RMS normalization requires a positive q count")
     a = _array(j * (scales / np.sqrt(len(j) if n_q is None else n_q)))
     rows, columns = a.shape
-    u, singular, vt = np.linalg.svd(a, full_matrices=rows < columns)
+    try:
+        u, singular, vt = np.linalg.svd(a, full_matrices=rows < columns)
+    except (TypeError, np.linalg.LinAlgError) as exc:
+        dtype = a.dtype
+        exc.add_note(f"Scaled inverse Jacobian {a.shape}: {type(a).__name__}, "
+                     f"dtype.type={dtype.type.__name__}, dtype.num={dtype.num}, itemsize={dtype.itemsize}")
+        raise
     singular_values = np.pad(singular, (0, columns - len(singular)))
     largest = singular[0] if len(singular) else 0.0
     ranks = {tol: int(np.count_nonzero(singular > tol * largest)) for tol in tolerances}

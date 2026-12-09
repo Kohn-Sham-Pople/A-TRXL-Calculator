@@ -3,8 +3,11 @@
 from dataclasses import dataclass, replace
 from hashlib import sha256
 from functools import cached_property
+import logging
+import sys
 
 import numpy as np
+import scipy
 import streamlit as st
 
 from .gaussian_parser import parse_geometry
@@ -15,7 +18,18 @@ from .stage2_export import analysis_json
 from .workspace_state import INVERSE as INVERSE_PAGE
 
 TRANSFER = "inv_transfer"
-ERRORS = (ValueError, ArithmeticError, TypeError)
+ERRORS = (ValueError, ArithmeticError, TypeError, np.linalg.LinAlgError)
+
+
+def runtime_info():
+    result = {"python": sys.executable, "numpy": [np.__version__, np.__file__],
+              "scipy": [scipy.__version__, scipy.__file__]}
+    for name, scalar in (("float64", np.float64), ("longdouble", np.longdouble)):
+        array = np.empty((), dtype=scalar)
+        dtype = array.dtype
+        result[name] = {"array": type(array).__name__, "name": dtype.name, "type": dtype.type.__name__,
+                        "num": dtype.num, "itemsize": dtype.itemsize}
+    return result
 
 
 def signature(*parts):
@@ -108,7 +122,28 @@ def molecular_transfer(result):
     reference = replace(ref, metadata={})
     observations = {kind: Observation.from_molecular_result(payload, reference, kind=kind)
                     for kind in ("D", "near", "far")}
-    return reference, observations, info
+    energies = (observations["far"].energy_keV[0], observations["near"].energy_keV[0])
+    q = observations["D"].q
+    values = np.stack((observations["far"].y, observations["near"].y))
+    if (series := result.get("energy_series")) is not None:
+        full_q = series.table.q_Ainv.to_numpy(dtype=float)
+        common = (series.physical & series.evaluated).all(axis=0) & (full_q > 0)
+        if not common.any():
+            raise ValueError("No common physically accessible q > 0 for the selected photon energies.")
+        info["energy_series"] = {"energies_keV": series.energies, "requested_q_Ainv": full_q,
+                                 "physically_accessible": series.physical, "evaluated": series.evaluated,
+                                 "common_q_mask": common}
+        energies, q, values = series.energies, full_q[common], series.signals[:, common]
+        for kind, observation in observations.items():
+            select = np.isin(observation.q, q)
+            if not np.array_equal(observation.q[select], q):
+                raise ValueError("The paired difference and energy series use different q grids.")
+            observations[kind] = replace(observation, q=q, y=observation.y[select])
+        for i, (energy, signal) in enumerate(zip(energies, values)):
+            observations[f"energy_{i}"] = replace(observations["near"], y=signal, energy_keV=(energy,), q0_signal=None)
+    dataset = Dataset(reference, q, values, energies, meta["source"], meta["domain_mode"],
+                      meta["precision"], "Molecular handoff", metadata=info)
+    return reference, observations, info, dataset
 
 
 def transfer_and_open(result):
@@ -119,6 +154,7 @@ def transfer_and_open(result):
         return
     st.session_state.pop("inv_transfer_error", None)
     st.session_state["inv_pref_input"] = "Molecular Workspace"
+    st.session_state["inv_pref_workspace_tab"] = "Observation & Reference"
     st.session_state["page"] = INVERSE_PAGE
 
 
@@ -132,6 +168,8 @@ def run_result(slot, seal, trigger, operation):
                 result = operation()
             st.session_state[key] = (seal, result)
         except ERRORS as exc:
+            if isinstance(exc, (TypeError, np.linalg.LinAlgError)):
+                logging.getLogger(__name__).exception("Inverse operation %s failed. Runtime %s", slot, runtime_info())
             st.error(str(exc))
     saved = st.session_state.get(key)
     if saved is not None:

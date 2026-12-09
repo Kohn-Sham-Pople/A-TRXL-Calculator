@@ -1,0 +1,47 @@
+name: Windows inverse workflow
+
+on:
+  push:
+    branches: [atrxl-calculator-v3.0.2]
+    paths:
+      - '.github/workflows/windows-inverse.yml'
+      - 'requirements.txt'
+      - 'pyproject.toml'
+      - 'app.py'
+      - 'src/**'
+      - 'tests/**'
+      - 'scripts/validate_cbr4.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inverse:
+    name: Python 3.12 x64 / NumPy ${{ matrix.numpy }}
+    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        numpy: ['2.5.4', '2.5.5']
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Install pinned dependencies
+        shell: pwsh
+        run: |
+          (Get-Content requirements.txt) -replace '^numpy==.*$', 'numpy==${{ matrix.numpy }}' |
+            Set-Content -Encoding utf8 "$env:RUNNER_TEMP/atrxl-requirements.txt"
+          python -m pip install -r "$env:RUNNER_TEMP/atrxl-requirements.txt"
+          python -m pip install --no-deps -e .
+          python -m pip check
+      - name: Check CBr4 candidate and fitting paths
+        run: python scripts/validate_cbr4.py
+      - name: Check rendered Streamlit workflows and dtype regression
+        run: python -m pytest -q -s --tb=long tests/test_inverse_workspace_v3.py tests/test_inverse_portability.py

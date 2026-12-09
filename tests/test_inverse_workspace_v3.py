@@ -9,8 +9,9 @@ from streamlit.testing.v1 import AppTest
 from atrxl import __version__
 from atrxl.gaussian_parser import parse_geometry
 from atrxl.geometry import make_frame
+from atrxl.inverse_app import demo_candidates
 from atrxl.inverse_session import INVERSE_PAGE, TRANSFER
-from atrxl.inverse_ui_inputs import input_csv
+from atrxl.inverse_ui_inputs import PAIR, build_mode, input_csv, synthetic_run
 from atrxl.inverse_ui_results import curve_table, xyz_text
 from atrxl.validation import CalculationError
 
@@ -25,7 +26,7 @@ def ready():
 
 
 def mode(at):
-    next(b for b in at.button if b.label == "Save parameter").click().run()
+    at.button(key="inv_add_motion").click().run()
     assert not at.exception and not at.error
 
 
@@ -64,8 +65,23 @@ def test_molecular_transfer_and_known_free_fit():
     assert any(x.label == "Download recovered XYZ" for x in at.get("download_button"))
 
 
+def uploaded_benchmark(dataset):
+    at = ready()
+    at.session_state["inv_upload_reference"] = ("reference.xyz", xyz_text(dataset.reference).encode())
+    lines = ["q_Ainv,D_e2", *(f"{q:.17g},{y:.17g}" for q, y in zip(dataset.active.q, dataset.active.y))]
+    at.session_state["inv_upload_observation"] = ("observed.csv", "\n".join(lines).encode())
+    at.radio(key="inv_pref_input").set_value("External CSV").run()
+    at.button(key="inv_validate_csv").click().run()
+    return at
+
+
 def test_synthetic_candidates_stale_results_and_exports():
-    at = ready().button(key="inv_load_demo").click().run()
+    dataset = synthetic_run()
+    at = uploaded_benchmark(dataset)
+    at.session_state["inv_upload_candidates"] = tuple((f"{f.source_file}.xyz", xyz_text(f).encode())
+                                                       for f in demo_candidates(dataset.reference))
+    at.run()
+    at.number_input(key="inv_pref_p_candidates").set_value(.65).run()
     at.button(key="inv_run_candidates").click().run()
     data = result(at, "candidates")
     assert len(data["rows"][0]["tied_best_ids"]) == 2
@@ -88,6 +104,7 @@ def test_external_validation_uses_metadata_and_hides_changed_input():
     at.radio(key="inv_pref_input").set_value("External CSV").run()
     at.button(key="inv_validate_csv").click().run()
     assert result(at, "csv_input").active.reference_fingerprint
+    mode(at)
     at.button(key="inv_run_refine").click().run()
     assert result(at, "refinement")["fit"]["zero_signal"]
     at.text_input(key="inv_pref_csv_units").set_value("arb").run()
@@ -96,43 +113,49 @@ def test_external_validation_uses_metadata_and_hides_changed_input():
     assert any("relative electrons" in x.value for x in at.error)
 
 
-def test_advanced_fits_and_assumptions():
-    at = ready().button(key="inv_load_demo").click().run()
+def test_six_energy_handoff_and_comparison():
+    ref = make_frame(("Br", "Br"), [[-1.14, 0, 0], [1.14, 0, 0]], name="Pump-off")
+    target = make_frame(ref.elements, [[-1.19, 0, 0], [1.19, 0, 0]], name="Pump-on")
+    at = AppTest.from_file(str(APP), default_timeout=120)
+    at.session_state["molecular_test_frames"] = [ref, target]
+    at.run().sidebar.radio(key="page").set_value("Molecular Scattering & Contrast").run()
+    at.text_input(key="molecular_extra_energies").set_value("12.4, 12.8, 13.0, 13.4")
+    at.number_input(key="molecular_qstep").set_value(.2)
+    at.button(key="molecular_calculate").click().run()
+    saved = at.session_state["molecular_result"]["energy_series"]
+    at.button(key="molecular_send_inverse").click().run()
+    transfer = at.session_state[TRANSFER]
+    assert len(transfer[3].energies) == 6 and "target" not in transfer[2]
+    np.testing.assert_array_equal(saved.signals, transfer[3].values)
+    assert at.radio(key="inv_pref_input").options == ["Molecular Workspace", "External CSV"]
+    assert [tab.label for tab in at.tabs] == ["Observation & Reference", "Candidate Search", "Structure Fitting"]
     mode(at)
-    at.number_input(key="inv_pref_starts").set_value(2).run()
-    at.selectbox(key="inv_pref_energy_estimand").set_value("Shared-reference contrasts").run()
-    at.selectbox(key="inv_pref_energy_budget").set_value("Fixed total budget").run()
+    at.number_input(key="inv_pref_starts").set_value(2)
+    at.multiselect(key="inv_pref_energy_sizes").set_value([1, 2, 3, 4, 6])
+    at.radio(key="inv_pref_energy_budget").set_value("Fixed total budget").run()
     at.button(key="inv_run_energy").click().run()
-    joint = result(at, "energy")
-    assert joint["provenance"]["independent_contrasts"] == 5
-    assert joint["provenance"]["transformed_covariance"][0, 1] == pytest.approx(6.)
-    assert joint["comparison"][0]["sigma_min"] > joint["comparison"][1]["sigma_min"]
-    at.radio(key="inv_pref_advanced").set_value("Competing models").run()
-    at.button(key="inv_run_competing").click().run()
-    compared = result(at, "competing")
-    assert len(compared["models"]) == 2 and len(compared["holdout"]) == 2
-    at.radio(key="inv_pref_advanced").set_value("Model mismatch").run()
-    at.checkbox(key="inv_pref_truth_electronic").check().run()
-    at.button(key="inv_run_mismatch").click().run()
-    mismatch = result(at, "mismatch")
-    assert mismatch["truth"]["electronic_correction"]["profile"] == "gaussian"
-    assert not mismatch["zero_signal"]
-    at.number_input(key="inv_pref_truth_p").set_value(0.).run()
-    at.button(key="inv_run_mismatch").click().run()
-    assert result(at, "mismatch")["zero_signal"]
+    fits = result(at, "energy")["runs"]
+    assert [len(run["energies_keV"]) for run in fits] == [1, 2, 3, 4, 6]
+    assert [run["provenance"]["independent_contrasts"] for run in fits] == [0, 1, 2, 3, 5]
+    np.testing.assert_allclose([run["fit"]["parameters"][0] for run in fits], .1, rtol=0, atol=1e-6)
+    assert fits[-1]["provenance"]["transformed_covariance"][0, 1] == pytest.approx(6.)
+    assert all(np.array_equal(run["q"], fits[0]["q"]) for run in fits)
 
 
 def test_editor_validation_work_limit_and_source_domain():
-    at = ready().button(key="inv_load_demo").click().run()
-    next(x for x in at.number_input if x.label == "Lower bound (Å)").set_value(.2)
-    next(b for b in at.button if b.label == "Save parameter").click().run()
-    assert at.error
-    next(x for x in at.number_input if x.label == "Lower bound (Å)").set_value(-.2)
+    at = uploaded_benchmark(synthetic_run())
+    assert at.button(key="inv_run_refine").disabled
     mode(at)
+    next(x for x in at.number_input if x.label == "Minimum displacement (Å)").set_value(.2).run()
+    assert at.button(key="inv_run_refine").disabled and at.warning
+    next(x for x in at.number_input if x.label == "Minimum displacement (Å)").set_value(-.2).run()
+    at.radio(key="inv_edit_" + at.session_state["inv_result_csv_input"][1].reference.fingerprint[:12] + "_motion_1_behavior").set_value("Fix displacement").run()
+    assert any(x.label == "Fixed displacement value (Å)" for x in at.number_input)
+    assert not any(x.label.startswith(("Minimum displacement", "Parameter scale")) for x in at.number_input)
     at.number_input(key="inv_pref_work").set_value(1).run()
     at.button(key="inv_run_refine").click().run()
     assert any("workload" in x.value.lower() for x in at.error)
-    ref = at.session_state["inv_demo"].reference
+    ref = at.session_state["inv_result_csv_input"][1].reference
     with pytest.raises(CalculationError, match="backscattering"):
         input_csv(("bad.csv", b"q_Ainv,delta_I_e2\n14,0\n"), ref, "Single energy",
                   (12.,), "keV", "XrayDB", "relative electrons²", "test", None)
@@ -142,6 +165,23 @@ def test_editor_validation_work_limit_and_source_domain():
 
 
 def test_version_consistency():
-    assert __version__ == "3.0.1"
+    assert __version__ == "3.0.2"
     import tomllib
     assert tomllib.loads((APP.parent / "pyproject.toml").read_text())["project"]["version"] == __version__
+
+
+@pytest.mark.parametrize("move", ["i", "j", "both"])
+def test_pair_displacement_preserves_legacy_geometry_signal_and_jacobian(move):
+    from atrxl.inverse import InverseForward, StructuralModel
+
+    data = synthetic_run()
+    forward = InverseForward(data.active, data.reference)
+    models = [StructuralModel(data.reference, [build_mode(data.reference, {
+        "name": "distance", "id": "test", "type": kind, "atoms": [0, 1], "move": move,
+        "initial": 0., "lower": -.2, "upper": .2, "scale": .1, "fixed": False,
+    })]) for kind in (PAIR, "bond_stretch", "nonbonded_distance")]
+    for model in models[1:]:
+        np.testing.assert_array_equal(model.geometry([.1]).coordinates_angstrom,
+                                      models[0].geometry([.1]).coordinates_angstrom)
+        np.testing.assert_array_equal(forward.predict(model.geometry([.1])), forward.predict(models[0].geometry([.1])))
+        np.testing.assert_array_equal(forward.jacobian(model, [.1]), forward.jacobian(models[0], [.1]))

@@ -20,6 +20,7 @@ MOLECULAR_CONTROLS = frozenset("""
     molecular_ref molecular_target molecular_atom_i molecular_atom_j molecular_atom_role
     molecular_source molecular_target_element molecular_near molecular_far molecular_qlo
     molecular_qhi molecular_qstep molecular_precision molecular_comparisons
+    molecular_extra_energies molecular_energy_matrix
     molecular_restrict_physical molecular_pair_class molecular_pair_element molecular_pair_sort
     molecular_enable_path molecular_path_group molecular_path_coordinate molecular_path_selection
     molecular_path_start molecular_path_end molecular_path_custom

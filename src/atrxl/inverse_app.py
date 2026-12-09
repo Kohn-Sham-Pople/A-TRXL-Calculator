@@ -6,15 +6,17 @@ import numpy as np
 import streamlit as st
 
 from .geometry import make_frame
+from .energy_profile import is_endpoint
 from .inverse import candidate_search, refine
-from .inverse_session import ERRORS, INVERSE_PAGE, context_for, parse_uploads, run_result, signature
-from .inverse_ui_advanced import advanced_workspace
-from .inverse_ui_inputs import GEOMETRY_EXT, frame_label, model_controls, observations_input, uploader
-from .inverse_ui_results import download_csv, download_json, fmt, geometry_panels, plot_curves, render_fit
+from .inverse_session import ERRORS, INVERSE_PAGE, context_for, parse_uploads, run_result, runtime_info, signature
+from .inverse_ui_advanced import energy_panel
+from .inverse_ui_inputs import GEOMETRY_EXT, frame_label, motion_controls, observations_input, structure_model, uploader
+from .inverse_ui_results import download_csv, download_json, fmt, geometry_panels, plot_curves, render_fit, xyz_text
 from .validation import CalculationError
 
 
 def population_controls(key):
+    st.markdown("**Excitation fraction**")
     a, b = st.columns(2)
     fitted = a.checkbox("Fit excitation fraction", key=f"inv_pref_free_{key}")
     value = b.number_input("Initial p" if fitted else "Fixed p", min_value=0., max_value=1., value=1.,
@@ -22,22 +24,35 @@ def population_controls(key):
     return value, fitted
 
 
-def optimizer_controls():
-    p, free = population_controls("fit")
-    with st.expander("Optimizer settings"):
+def optimizer_controls(rows, reference, p, free):
+    with st.expander("Advanced optimizer settings"):
         a, b, c = st.columns(3)
-        count = a.number_input("Multistarts", min_value=1, max_value=32, value=9, step=1, key="inv_pref_starts")
+        count = a.number_input("Multistarts", min_value=1, max_value=32, value=9, step=1, key="inv_pref_starts",
+                               help="Number of starting guesses tried by the bounded optimizer.")
         steps = b.number_input("Maximum function evaluations", min_value=1, max_value=5000, value=700, step=1,
-                               key="inv_pref_steps")
+                               key="inv_pref_steps", help="Maximum residual evaluations allowed per optimization run.")
         tol = c.number_input("Solver tolerance", min_value=1e-15, max_value=1e-2, value=1e-12,
-                             format="%.2e", key="inv_pref_tol")
+                             format="%.2e", key="inv_pref_tol", help="Convergence tolerance for the least-squares solver.")
         max_work = a.number_input("Maximum work (atoms² × q × energies)", min_value=1, value=2_000_000,
-                                  step=100_000, key="inv_pref_work")
-        p_scale = b.number_input("Population scale", min_value=1e-8, value=1., key="inv_pref_pscale")
+                                  step=100_000, key="inv_pref_work", help="Limits the size of each forward fitting context.")
+        p_scale = (b.number_input("Population scale", min_value=1e-8, value=1., key="inv_pref_pscale",
+                                  help="Dimensionless scale for fitted excitation fraction and its sensitivity.")
+                   if free else 1.)
         rank = c.number_input("Relative rank tolerance", min_value=1e-15, max_value=.1, value=1e-10,
-                              format="%.2e", key="inv_pref_rank_tol")
+                              format="%.2e", key="inv_pref_rank_tol",
+                              help="Singular values below this fraction of the largest are treated as numerically zero.")
+        guard = a.number_input("Minimum pair separation (Å)", min_value=.01, value=.75, step=.05,
+                               key="inv_pref_guard_model", help="All pair distances must exceed this value throughout the bounds.")
+        for pid, row in rows.items():
+            if not row["fixed"]:
+                row["scale"] = st.number_input(f"Parameter scale · {row['name'] or 'Unnamed displacement'} (Å)",
+                                               min_value=1e-8, value=row["scale"], format="%.6f",
+                                               key=f"inv_pref_scale_{reference.fingerprint[:12]}_{pid}",
+                                               help="Characteristic amplitude for optimization and scaled identifiability.")
+        st.download_button("Download runtime diagnostics", json.dumps(runtime_info(), indent=2), "atrxl-runtime.json",
+                           on_click="ignore", mime="application/json")
     return {"population": p, "fit_population": free, "max_nfev": steps,
-            "solver_tol": tol, "rank_rtol": rank, "population_scale": p_scale}, count, max_work
+            "solver_tol": tol, "rank_rtol": rank, "population_scale": p_scale}, count, max_work, guard
 
 
 def fit_options(model, settings, count, *, with_progress=True):
@@ -63,9 +78,14 @@ def fit_payload(forward, reference, fit, dataset):
             "configuration_signature": dataset.fingerprint}
 
 
-def refinement(dataset, model, model_key, settings, count, max_work):
-    st.subheader("Continuous refinement")
-    trigger = st.button("Run Refinement", type="primary", key="inv_run_refine")
+def refinement(dataset, model, model_key, settings, count, max_work, problem):
+    if problem:
+        st.warning(problem)
+    trigger = st.button("Run Structure Fitting", type="primary", key="inv_run_refine", disabled=bool(problem))
+    if problem:
+        if "inv_result_refinement" in st.session_state:
+            st.info("Inputs changed. Resolve the current inputs to view matching results.")
+        return
     seal = signature(dataset.fingerprint, model_key, settings, count, max_work)
 
     def operation():
@@ -98,11 +118,7 @@ def candidate_panel(dataset):
     st.subheader("Candidate search")
     uploaded = uploader("Candidate Gaussian / XYZ library", "candidates", GEOMETRY_EXT, multiple=True)
     reference = dataset.reference
-    if dataset.origin == "Synthetic benchmark":
-        demo = st.checkbox("Include Br₂ example candidates", value=True, key="inv_pref_candidate_demo")
-    else:
-        demo = False
-    frames = demo_candidates(reference) if demo else []
+    frames = []
     try:
         if uploaded:
             frames.extend(parse_uploads("candidates", uploaded))
@@ -113,6 +129,14 @@ def candidate_panel(dataset):
         return
     if not frames:
         st.info("Load a library to choose candidate frames.")
+        return
+    endpoints = [frame for frame in frames if is_endpoint(frame)]
+    if len(endpoints) != len(frames):
+        include = st.checkbox("Include intermediate geometries", key="inv_pref_candidate_intermediates")
+        if not include:
+            frames = endpoints
+    if not frames:
+        st.info("This library has no accepted endpoints. Enable intermediate geometries to inspect the available frames.")
         return
     by_id = {f.frame_id: f for f in frames}
     ids = st.multiselect("Candidate frames", list(by_id), default=list(by_id) if len(by_id) <= 15 else [],
@@ -129,7 +153,7 @@ def candidate_panel(dataset):
     mapping = {i: st.session_state.get(f"inv_pref_mapping_{i}") for i in ids
                if st.session_state.get(f"inv_pref_mapping_{i}", "").strip()}
     p, free = population_controls("candidates")
-    trigger = st.button("Run candidate search", type="primary", disabled=not ids, key="inv_run_candidates")
+    trigger = st.button("Run Candidate Search", type="primary", disabled=not ids, key="inv_run_candidates")
     seal = signature(dataset.fingerprint, [(i, by_id[i].fingerprint) for i in ids], mapping, cap, p, free)
 
     def operation():
@@ -164,7 +188,9 @@ def candidate_panel(dataset):
     plot_curves(result["q"], result["observed"],
                 {f"{i+1} · {by_id[rows[i]['frame_id']].source_file}": rows[i]["prediction"] for i in [selected, *compare]},
                 "inv_candidate_curves")
-    geometry_panels(reference, row["geometry"], "inv_candidate_geometry")
+    geometry_panels(reference, row["geometry"], "inv_candidate_geometry", result_title="Candidate geometry", expanded=True)
+    st.download_button("Download candidate XYZ", xyz_text(row["geometry"]), "candidate.xyz",
+                       mime="chemical/x-xyz", on_click="ignore")
     download_csv("Download candidate ranking CSV", summary, "candidate_ranking")
     download_json("Download candidate analysis JSON", {**result, "selected_candidate_id": row["frame_id"]}, "candidates")
 
@@ -172,28 +198,30 @@ def candidate_panel(dataset):
 def render_inverse():
     st.header(INVERSE_PAGE)
     st.caption("Fit Cartesian structure and excitation fraction to molecular scattering observations.")
-    data_tab, model_tab, search_tab, refine_tab, advanced_tab = st.tabs(
-        ["Observation & reference", "Structural model", "Candidate search", "Refinement & identifiability", "Advanced analysis"],
+    data_tab, search_tab, fit_tab = st.tabs(
+        ["Observation & Reference", "Candidate Search", "Structure Fitting"],
         key="inv_pref_workspace_tab", on_change="rerun",
     )
     with data_tab:
         dataset = observations_input()
     if dataset is None:
-        with model_tab:
-            st.info("Load an observation and reference structure first.")
+        for panel in (search_tab, fit_tab):
+            with panel:
+                st.info("Load an observation and reference structure in Observation & Reference.")
         return
-    with model_tab:
-        st.subheader("Cartesian parameter registry")
-        model, model_key = model_controls(dataset.reference)
     with search_tab:
         candidate_panel(dataset)
-    with refine_tab:
-        if model is None:
-            st.warning("Resolve the invalid parameter registry before refinement.")
-            settings, count, max_work = None, None, None
-        else:
-            settings, count, max_work = optimizer_controls()
-            refinement(dataset, model, model_key, settings, count, max_work)
-    with advanced_tab:
-        if model is not None:
-            advanced_workspace(dataset, model, model_key, settings, count, max_work, fit_options)
+    with fit_tab:
+        rows = motion_controls(dataset.reference)
+        p, free = population_controls("fit")
+        settings, count, max_work, guard = optimizer_controls(rows, dataset.reference, p, free)
+        model, model_key = None, None
+        problem = None if rows else "Add at least one displacement to define the structure being fitted."
+        if rows:
+            try:
+                model, model_key = structure_model(dataset.reference, rows, guard)
+            except ERRORS as exc:
+                problem = str(exc)
+        refinement(dataset, model, model_key, settings, count, max_work, problem)
+        st.divider()
+        energy_panel(dataset, model, model_key, settings, count, max_work, fit_options, problem)

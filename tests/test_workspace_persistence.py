@@ -53,19 +53,13 @@ def test_three_round_trips_preserve_calculations_and_sections(monkeypatch):
     assert at.session_state["page"] == INVERSE
     at.session_state["inv_upload_candidates"] = (("candidate.xyz", (path / "br2_target.xyz").read_bytes()),)
     at.run()
-    next(b for b in at.button if b.label == "Save parameter").click().run()
+    at.button(key="inv_add_motion").click().run()
     at.number_input(key="inv_pref_starts").set_value(2)
     at.button(key="inv_run_candidates").click().run()
     at.button(key="inv_run_refine").click().run()
     at.button(key="inv_run_energy").click().run()
-    at.radio(key="inv_pref_advanced").set_value("Competing models").run()
-    at.button(key="inv_run_competing").click().run()
-    at.radio(key="inv_pref_advanced").set_value("Model mismatch").run()
-    at.checkbox(key="inv_pref_truth_electronic").check()
-    at.button(key="inv_run_mismatch").click().run()
     assert not at.exception and not at.error, [e.value for e in (*at.exception, *at.error)]
-    slots = {key: at.session_state[f"inv_result_{key}"] for key in
-             ("candidates", "refinement", "energy", "competing", "mismatch")}
+    slots = {key: at.session_state[f"inv_result_{key}"] for key in ("candidates", "refinement", "energy")}
     assert slots["refinement"][1]["fit"]["diagnostics"]["rank"] == 1
 
     def redundant(*args, **kwargs):
@@ -76,7 +70,7 @@ def test_three_round_trips_preserve_calculations_and_sections(monkeypatch):
                          (molecular_results, "pair_distances_table"),
                          (inverse_session, "parse_geometry"), (inverse_app, "candidate_search"),
                          (inverse_app, "refine"), (inverse_app, "fit_options"),
-                         (inverse_ui_advanced, "analyze_mismatch"), (inverse_ui_advanced, "compare_models")):
+                         (inverse_ui_advanced, "compare_energy_subsets"), (molecular_app, "evaluate_energies")):
         monkeypatch.setattr(module, name, redundant)
     for _ in range(3):
         for page in (ATOMIC, MOLECULAR, INVERSE, "Home", "About / Scientific Notes", ATOMIC, MOLECULAR, INVERSE):
@@ -88,16 +82,9 @@ def test_three_round_trips_preserve_calculations_and_sections(monkeypatch):
                 assert downloads(at) == molecular_exports
             elif page == INVERSE:
                 assert at.session_state["inv_result_refinement"] is slots["refinement"]
-                assert at.radio(key="inv_pref_advanced").value == "Model mismatch"
-                assert "Download model-mismatch results" in downloads(at)
-    for choice, key, export in (("Competing models", "competing", "Download competing-model results"),
-                                ("Multi-energy", "energy", "Download multi-energy results"),
-                                ("Model mismatch", "mismatch", "Download model-mismatch results")):
-        at.radio(key="inv_pref_advanced").set_value(choice).run()
-        assert at.session_state[f"inv_result_{key}"] is slots[key] and export in downloads(at)
-    assert at.checkbox(key="inv_pref_truth_electronic").value
-    assert at.session_state["inv_result_candidates"] is slots["candidates"]
-
+                assert at.session_state["inv_result_energy"] is slots["energy"]
+                assert "Download multi-energy results" in downloads(at)
+                assert at.session_state["inv_result_candidates"] is slots["candidates"]
     navigate(at, MOLECULAR)
     at.selectbox(key="molecular_profile_unit").set_value("eV").run()
     at.checkbox(key="molecular_enable_path").uncheck().run()
