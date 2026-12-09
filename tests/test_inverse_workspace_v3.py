@@ -122,10 +122,13 @@ def test_six_energy_handoff_and_comparison():
     at.text_input(key="molecular_extra_energies").set_value("12.4, 12.8, 13.0, 13.4")
     at.number_input(key="molecular_qstep").set_value(.2)
     at.button(key="molecular_calculate").click().run()
+    assert not at.exception and not at.error
+    assert any(x.label == "Download energy-resolved JSON" for x in at.get("download_button"))
     saved = at.session_state["molecular_result"]["energy_series"]
     at.button(key="molecular_send_inverse").click().run()
     transfer = at.session_state[TRANSFER]
     assert len(transfer[3].energies) == 6 and "target" not in transfer[2]
+    assert transfer[2]["source_provenance"]["source"] == "XrayDB"
     np.testing.assert_array_equal(saved.signals, transfer[3].values)
     assert at.radio(key="inv_pref_input").options == ["Molecular Workspace", "External CSV"]
     assert [tab.label for tab in at.tabs] == ["Observation & Reference", "Candidate Search", "Structure Fitting"]

@@ -101,8 +101,7 @@ def evaluate(reference, target, q, near, far, source, mode, precision, restricti
         table = pd.DataFrame(columns=COLUMNS, dtype=float)
         meta = {"calculator_version": __version__, "calculation_id": str(uuid4()), "source": source,
                 "reference": reference.record(), "target": target.record(), "domain_mode": mode,
-                "precision": precision, "energy_near_keV": near, "energy_far_keV": far,
-                "source_provenance": source_metadata(source, reference.elements)}
+                "precision": precision, "energy_near_keV": near, "energy_far_keV": far}
     closure = closure_metadata(table, analysis, evaluated, precision)
     table = full_q_table(table, q, mask)
     table["calculation_id"] = meta["calculation_id"]
@@ -110,7 +109,8 @@ def evaluate(reference, target, q, near, far, source, mode, precision, restricti
         table[name] = values
     table["source_available"] = True
     table["missing_point_reason"] = np.where(mask, None, INACCESSIBLE)
-    meta.update(physical_feasibility=physical, target_anomalous_element=target_element,
+    meta.update(source_provenance=source_metadata(source, reference.elements),
+                physical_feasibility=physical, target_anomalous_element=target_element,
                 numerical_validation=closure, pair_identity_max_residual_e2=closure.get("max_absolute_discrepancy_e2"),
                 pair_identity_L2_relative=closure.get("relative_discrepancy"),
                 pair_identity_criterion_pass=closure["status"] == "PASS")
