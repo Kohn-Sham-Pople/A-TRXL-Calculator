@@ -2,7 +2,7 @@ name: Windows inverse workflow
 
 on:
   push:
-    branches: [atrxl-calculator-v3.0.2]
+    branches: [atrxl-calculator-v3.0.2, atrxl-calculator-v3.0.3]
     paths:
       - '.github/workflows/windows-inverse.yml'
       - 'requirements.txt'
@@ -44,4 +44,4 @@ jobs:
       - name: Check CBr4 candidate and fitting paths
         run: python scripts/validate_cbr4.py
       - name: Check rendered Streamlit workflows and dtype regression
-        run: python -m pytest -q -s --tb=long tests/test_inverse_workspace_v3.py tests/test_inverse_portability.py
+        run: python -m pytest -q -s --tb=long tests/test_inverse_workspace_v3.py tests/test_inverse_portability.py tests/test_energy_comparison.py

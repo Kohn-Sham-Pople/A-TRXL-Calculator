@@ -79,11 +79,13 @@ class Dataset:
     active: Observation | None = None
     contrasts: np.ndarray | None = None
     metadata: dict | None = None
+    covariance: np.ndarray | None = None
 
     @cached_property
     def fingerprint(self):
         return signature(self.reference.fingerprint, self.q, self.values, self.energies, self.source,
-                         self.mode, self.precision, self.origin, self.active, self.contrasts, self.metadata)
+                         self.mode, self.precision, self.origin, self.active, self.contrasts, self.metadata,
+                         self.covariance)
 
     def context(self, max_work):
         if self.active is not None:
@@ -91,6 +93,11 @@ class Dataset:
         return self.joint(max_work=max_work)
 
     def joint(self, *, selected=None, contrasts=None, **options):
+        if self.covariance is not None and "covariance" not in options:
+            covariance = np.asarray(self.covariance)
+            if selected is not None:
+                covariance = np.take(np.take(covariance, selected, axis=-2), selected, axis=-1)
+            options["covariance"] = covariance
         if self.contrasts is not None:
             return JointForward(self.reference, self.q, self.values, self.energies, source=self.source,
                                 mode=self.mode, precision=self.precision, contrasts=self.contrasts,

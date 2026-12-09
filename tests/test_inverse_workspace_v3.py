@@ -134,15 +134,65 @@ def test_six_energy_handoff_and_comparison():
     assert [tab.label for tab in at.tabs] == ["Observation & Reference", "Candidate Search", "Structure Fitting"]
     mode(at)
     at.number_input(key="inv_pref_starts").set_value(2)
-    at.multiselect(key="inv_pref_energy_sizes").set_value([1, 2, 3, 4, 6])
-    at.radio(key="inv_pref_energy_budget").set_value("Fixed total budget").run()
+    assert at.multiselect(key="inv_pref_compare_sizes").value == list(range(1, 7))
+    assert [widget.label for widget in at.multiselect if str(widget.key).startswith("inv_pref_compare_")] == [
+        "Photon energies to compare", "Number of energies to compare",
+    ]
     at.button(key="inv_run_energy").click().run()
-    fits = result(at, "energy")["runs"]
-    assert [len(run["energies_keV"]) for run in fits] == [1, 2, 3, 4, 6]
-    assert [run["provenance"]["independent_contrasts"] for run in fits] == [0, 1, 2, 3, 5]
+    value = result(at, "energy")
+    fits = value["runs"]
+    assert value["combination_counts"] == {1: 6, 2: 15, 3: 20, 4: 15, 5: 6, 6: 1}
+    assert len({run["energies_keV"] for run in fits}) == len(fits) == 63
+    assert all(run["provenance"]["independent_contrasts"] == len(run["energies_keV"]) - 1 for run in fits)
     np.testing.assert_allclose([run["fit"]["parameters"][0] for run in fits], .1, rtol=0, atol=1e-6)
-    assert fits[-1]["provenance"]["transformed_covariance"][0, 1] == pytest.approx(6.)
-    assert all(np.array_equal(run["q"], fits[0]["q"]) for run in fits)
+    for run in fits:
+        n = len(run["energies_keV"])
+        np.testing.assert_array_equal(run["provenance"]["raw_covariance"], np.eye(n))
+        assert run["reference_energy_keV"] == (min(run["energies_keV"]) if n > 1 else None)
+        assert np.array_equal(run["q"], fits[0]["q"])
+    assert fits[-1]["provenance"]["transformed_covariance"][0, 1] == pytest.approx(1.)
+    assert {x.label for x in at.get("download_button")} >= {
+        "Download multi-energy summary CSV", "Download multi-energy results",
+    }
+
+    at.multiselect(key="inv_pref_compare_photons").set_value([13.45, 12., 13.4]).run()
+    assert len(at.multiselect(key="inv_pref_compare_sizes").options) == 3
+    at.multiselect(key="inv_pref_compare_sizes").set_value([3, 1]).run()
+    assert not any(x.label == "Download multi-energy results" for x in at.get("download_button"))
+    at.button(key="inv_run_energy").click().run()
+    assert [run["energies_keV"] for run in result(at, "energy")["runs"]] == [
+        (12.,), (13.4,), (13.45,), (12., 13.4, 13.45),
+    ]
+
+    prefix = f"inv_edit_{ref.fingerprint[:12]}_motion_1"
+    at.selectbox(key=f"{prefix}_move").set_value("j")
+    at.number_input(key=f"{prefix}_initial").set_value(.03)
+    at.number_input(key=f"{prefix}_lower").set_value(-.17)
+    at.number_input(key=f"{prefix}_upper").set_value(.23)
+    at.checkbox(key="inv_pref_free_fit").check().run()
+    at.number_input(key="inv_pref_p_fit").set_value(.65)
+    at.number_input(key="inv_pref_starts").set_value(3).run()
+    assert not any(x.label == "Download multi-energy results" for x in at.get("download_button"))
+    summary = next(t.value for t in at.dataframe if "Displacement definition" in t.value)
+    assert "endpoint: j" in summary.iloc[0]["Displacement definition"]
+    assert summary.iloc[0]["Initial or fixed (Å)"] == .03
+    assert tuple(summary.iloc[0][["Minimum (Å)", "Maximum (Å)"]]) == (-.17, .23)
+    at.radio(key=f"{prefix}_behavior").set_value("Fix displacement").run()
+    at.number_input(key=f"{prefix}_fixed_value").set_value(.1)
+    at.multiselect(key="inv_pref_compare_sizes").set_value([3]).run()
+    at.button(key="inv_run_energy").click().run()
+    fixed = result(at, "energy")
+    registry = fixed["structure_model"]["parameter_registry"]
+    assert registry[0]["fixed"] and registry[0]["initial"] == .1
+    assert fixed["structure_model"]["excitation_fraction"]["optimized"]
+    assert fixed["structure_model"]["excitation_fraction"]["initial_or_fixed"] == .65
+    assert len(fixed["multistart_initial_guesses"]) == 3
+    assert fixed["runs"][0]["fit"]["parameter_registry"][:-1] == registry
+
+    at.selectbox(key=f"{prefix}_kind").set_value("Atomic displacement").run()
+    assert not any(x.label == "Download multi-energy results" for x in at.get("download_button"))
+    summary = next(t.value for t in at.dataframe if "Displacement definition" in t.value)
+    assert summary.iloc[0]["Affected atoms"] == "0 · Br"
 
 
 def test_editor_validation_work_limit_and_source_domain():
@@ -167,8 +217,23 @@ def test_editor_validation_work_limit_and_source_domain():
                   (12.,), "keV", "XrayDB", "relative electrons²", "test", None)
 
 
+def test_energy_resolved_csv_remains_available_for_comparison():
+    at = ready()
+    data = synthetic_run()
+    at.session_state["inv_upload_reference"] = ("reference.xyz", xyz_text(data.reference).encode())
+    rows = ["q_Ainv,delta_I_1_e2,delta_I_2_e2"]
+    rows.extend(f"{q:.17g},{a:.17g},{b:.17g}" for q, a, b in zip(data.q, data.values[0], data.values[-1]))
+    at.session_state["inv_upload_observation"] = ("raw.csv", "\n".join(rows).encode())
+    at.radio(key="inv_pref_input").set_value("External CSV").run()
+    at.selectbox(key="inv_pref_csv_kind").set_value("Raw multi-energy ΔI").run()
+    at.text_input(key="inv_pref_csv_energies").set_value("12, 13.45")
+    at.button(key="inv_validate_csv").click().run()
+    assert at.selectbox(key="inv_pref_csv_curve").options == ["Single-energy ΔI · 12 keV", "Single-energy ΔI · 13.45 keV"]
+    assert at.multiselect(key="inv_pref_compare_photons").value == [12., 13.45]
+
+
 def test_version_consistency():
-    assert __version__ == "3.0.2"
+    assert __version__ == "3.0.3"
     import tomllib
     assert tomllib.loads((APP.parent / "pyproject.toml").read_text())["project"]["version"] == __version__
 

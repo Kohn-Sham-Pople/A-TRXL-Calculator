@@ -10,6 +10,7 @@ import pandas as pd
 import streamlit as st
 
 from .difference import double_difference
+from .feasibility import accessible
 from .geometry import make_frame
 from .geometry_visualization import molecule_figure
 from .inverse import CartesianMode, Observation, StructuralModel, UNITS, cartesian_displacement, pair_stretch, synthetic_observation
@@ -163,11 +164,21 @@ def observations_input():
                   for key, obs in observations.items() if key.startswith("energy_")}
         if not labels:
             labels = {key: f"Single-energy ΔI · {observations[key].energy_keV[0]:g} keV" for key in ("near", "far")}
-        options = {"D": "Double difference · near minus far", **labels, "raw": "Raw ΔI · all energies"}
+        options = {"D": "Double difference · near minus far", **labels}
         choose = st.selectbox("Signal to fit", list(options), format_func=options.__getitem__, key="inv_pref_transfer_curve")
-        dataset = replace(spectrum, active=observations.get(choose))
+        dataset = replace(spectrum, active=observations[choose])
     else:
         dataset = csv_input()
+        if dataset is not None and dataset.active is None and dataset.contrasts is None:
+            channel = st.selectbox("Signal to fit", range(len(dataset.energies)),
+                                   format_func=lambda i: f"Single-energy ΔI · {dataset.energies[i]:g} keV",
+                                   key="inv_pref_csv_curve")
+            common = (dataset.q > 0) & accessible(dataset.q, *dataset.energies)
+            active = Observation(dataset.q[common], dataset.values[channel, common], "delta_I",
+                                 (dataset.energies[channel],), dataset.source, dataset.mode,
+                                 origin="external_csv", reference_fingerprint=dataset.reference.fingerprint,
+                                 precision=dataset.precision)
+            dataset = replace(dataset, active=active)
     if dataset is not None:
         show_observation(dataset)
     return dataset

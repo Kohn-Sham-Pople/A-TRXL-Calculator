@@ -9,10 +9,9 @@ from atrxl.gaussian_parser import parse_geometry
 from atrxl.geometry import make_frame
 from atrxl.inverse import InverseForward, StructuralModel, candidate_search, pair_stretch, refine
 from atrxl.inverse_session import molecular_transfer, runtime_info
-from atrxl.inverse_ui_advanced import compare_energy_subsets
+from atrxl.energy_comparison import compare_energy_subsets, comparison_summary
 from atrxl.molecular_energies import evaluate_energies
 from atrxl.molecular_results import evaluate
-from atrxl.multi_energy import MeasurementBudget
 from atrxl.stage2_export import analysis_json
 from atrxl.validation import WORKSPACE_DOMAIN, q_grid
 
@@ -57,16 +56,20 @@ def exercise(files=None, *, precision="standard"):
     energies = (12., 13., 13.4, 13.45)
     series = evaluate_energies(reference, target, q, energies, source, WORKSPACE_DOMAIN, precision, True)
     _, _, _, dataset = molecular_transfer({**paired, "energy_series": series})
-    result = compare_energy_subsets(dataset, model, [
-        ([0], None), ([0, 3], 0), ([0, 2, 3], 0), ([0, 1, 2, 3], 0),
-    ], MeasurementBudget(), 2_000_000, lambda: {
-        "fit_population": True, "population_scale": .2, "starts": [[0., 1.]],
-    })
-    assert [run["provenance"]["independent_contrasts"] for run in result["runs"]] == [0, 1, 2, 3]
-    for run in result["runs"]:
-        assert np.array_equal(run["q"], result["runs"][0]["q"])
-        assert run["fit"]["success"]
-    print(f"PASS 1E–4E comparisons on {len(result['runs'][0]['q'])} common q points and export-ready diagnostics")
+    for free in (False, True):
+        result = compare_energy_subsets(dataset, model, range(4), range(1, 5), 2_000_000, {
+            "fit_population": free, "population_scale": .2, "starts": [[0., 1.]] if free else [[0.]],
+        })
+        assert result["combination_counts"] == {1: 4, 2: 6, 3: 4, 4: 1}
+        runs = result["runs"]
+        assert len(runs) == 15 and len({run["energies_keV"] for run in runs}) == 15
+        assert all(np.array_equal(run["q"], runs[0]["q"]) for run in runs)
+        assert all(run["fit"]["success"] for run in runs)
+        assert all(run["provenance"]["independent_contrasts"] == len(run["energies_keV"]) - 1 for run in runs)
+        assert all(run["fit"]["diagnostics"]["scaled_jacobian"].dtype.type is np.float64 for run in runs)
+        assert analysis_json({**result, "summary": comparison_summary(runs)})
+        print(f"PASS free_p={free}: 15 automated combinations on {len(runs[0]['q'])} common q points")
+
 
 
 if __name__ == "__main__":
