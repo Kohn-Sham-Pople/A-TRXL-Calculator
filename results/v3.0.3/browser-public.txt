@@ -1,0 +1,5 @@
+PASS actual Molecular transfer, live model summary, two inputs and automatic 4/6/4/1 counts
+PASS fixed p · {'completed': 15}
+PASS free p · {'completed': 15}
+PASS all combinations exported, per-fit SVD available, state preserved and edited model invalidates results
+Chromium 156.0.8078.79 · validation complete

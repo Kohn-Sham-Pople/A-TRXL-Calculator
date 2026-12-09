@@ -1,4 +1,4 @@
-# A-TRXL Calculator v3.0.2
+# A-TRXL Calculator v3.0.3
 
 Atomic Scattering & Contrast에서 Single-point W/ΔW, 독립적인 Efar/Enear 및 q Scan, 소스 비교를 실행합니다.
 Molecular Scattering & Contrast에서는 Gaussian molecular geometries를 사용해
@@ -11,7 +11,7 @@ Structural Recovery & Inverse Analysis에서는 관측값, 참조 구조와 Cart
 1. Molecular Workspace에서 Pump-off와 Pump-on을 선택하고 분자 산란을 계산합니다. 여러 에너지가 필요하면 **Additional photon energies (keV)**에 값을 쉼표로 구분해 입력합니다.
 2. **Send to Inverse Analysis**를 누르고 **Observation & Reference**에서 관측값과 기준 구조를 확인합니다.
 3. 후보 구조를 비교하려면 **Candidate Search**에서 파일을 열고 실행합니다. 구조를 맞추려면 **Structure Fitting**에서 변위, 범위, 여기 분율을 설정하고 **Run Structure Fitting**을 누릅니다.
-4. 여러 에너지의 ΔI가 있으면 같은 화면의 **Multi-energy Comparison**에서 에너지 조합을 선택해 비교합니다.
+4. **Multi-energy Comparison**에서 현재 구조 변위 모형을 확인하고, **Photon energies to compare**와 **Number of energies to compare**를 선택한 뒤 실행합니다. 가능한 모든 조합을 계산합니다. 1E는 해당 에너지의 ΔI, 2E 이상은 조합 내 최저 에너지를 기준으로 만든 독립 대비를 사용합니다.
 
 [Phase 3 GUI 사용법](docs/Structural_Recovery_Workspace.md)
 
@@ -29,7 +29,7 @@ Structural Recovery & Inverse Analysis에서는 관측값, 참조 구조와 Cart
 
 ## Windows / Anaconda Prompt 설치
 
-GitHub의 `atrxl-calculator-v3.0.2` branch를 선택해 내려받거나 clone한 뒤,
+GitHub의 `atrxl-calculator-v3.0.3` branch를 선택해 내려받거나 clone한 뒤,
 `app.py`가 있는 경로에서 실행합니다. 공백·Unicode·OneDrive 경로는 따옴표로 묶으세요.
 
 ```bat
@@ -46,7 +46,7 @@ python -m streamlit run app.py
 Local URL을 여세요. 종료는 Ctrl+C입니다. 업데이트 후에는 실행 중인 서버를 종료하고 다시 실행합니다.
 포트 충돌은 `python -m streamlit run app.py --server.port 8503`으로 해결할 수 있습니다.
 
-검증 환경과 Windows x64 실행 결과는 [v3.0.2 검증 보고서](ATRXL_v3_0_2_Validation_Report.md)에 기록했습니다.
+검증 환경, Windows x64 실행 결과, 공개 예제의 화면은 [v3.0.3 검증 보고서](ATRXL_v3_0_3_Validation_Report.md)에 기록했습니다.
 Windows Conda 환경 이름과 실행 명령은 위와 같습니다. 의존성 버전과 XrayDB 4.5.8,
 기존 atomic source tables 및 Phase 1 reference를 유지합니다.
 원소 선택기는 패키지에 포함된 HTML, CSS, JavaScript를 사용하며 별도 frontend 빌드가 필요 없습니다. 분자 그래프의 클릭 연결 자산도 같은 패키지에 포함됩니다.

@@ -4,7 +4,7 @@
 
 1. In **Molecular Scattering & Contrast**, upload the Gaussian or XYZ structures and choose Pump-off and Pump-on.
 2. Enter **Enear**, **Efar** and the physical q grid. For an energy series, enter additional energies in keV, separated by commas. The energy-resolved download includes pump-off, pump-on and ΔI at each energy. **Custom energy contrasts** takes one JSON row per contrast, with columns in far, near and additional-energy order.
-3. Select **Calculate molecular scattering**, then **Send to Inverse Analysis**. **Observation & Reference** shows the reference structure, photon energies and signal. Choose the near-minus-far double difference, one single-energy ΔI, or the raw multi-energy observations.
+3. Select **Calculate molecular scattering**, then **Send to Inverse Analysis**. **Observation & Reference** shows the reference structure, photon energies and signal. Choose the near-minus-far double difference or one single-energy ΔI. Energy-resolved observations remain available for comparison.
 4. To import an observation instead, choose **External CSV**, upload its CSV and reference structure, specify its observable, photon energies and source, then select **Validate observation**.
 
 The transfer supplies the Pump-off geometry and the calculated signals on their common physically accessible q range. The forward result stays in the active Molecular workspace.
@@ -24,11 +24,17 @@ Candidate geometry atom order must match the reference. If it differs, expand **
 
 ## Compare photon energy subsets
 
-When two or more raw energy signals are available, **Multi-energy Comparison** lets you choose several subset sizes and the actual energies in each subset. The 1E configuration uses raw ΔI. For larger configurations you can use raw ΔI or independent differences against a shared reference energy. Each fit uses the same reference geometry, displacement model, parameter scaling and common physical q range.
+1. Review **Current structural fitting model** in **Multi-energy Comparison**.
+2. Choose **Photon energies to compare** and **Number of energies to compare**. The app lists the combination counts before running. Selecting all sizes for four energies gives 4 single energies, 6 pairs, 4 triples and 1 four-energy combination.
+3. Select **Run Multi-energy Comparison**. Each configuration fits independently from the current Structure Fitting model and optimizer starts on one common physical q grid.
 
-Use **Equal precision per energy** or **Fixed total budget**. These numerical proxies describe assumed relative precision. Detailed covariance and sensitivity are available under the comparison diagnostics. Information change compares the squared minimum scaled singular value to the first configuration when that baseline is full rank. A low residual or full local rank alone cannot establish a unique structure.
+One energy uses its ΔI. Larger combinations fit independent differences against their lowest energy, with the shared-reference covariance propagated through the existing GLS fit. The Phase 3 unit covariance convention supplies numerical weights when covariance is unavailable. Supplied raw covariance is retained for the selected energies. Experimental precision and measurement resources are unspecified.
 
-Contrast-only CSVs retain their declared contrast matrix and can be fitted in **Structure Fitting**. Energy subset comparison requires raw ΔI at the selected energies.
+View every configuration in its energy-count group. The largest minimum singular value among converged full-rank fits is identified within each group. This is a local sensitivity measure. Residuals are reported for their own observation types. Select a configuration to view its curves, recovered structure, Jacobian and SVD. CSV includes a row for every combination. JSON also records the complete fit, model, internal reference, contrast matrix, and covariance.
+
+The existing per-fit work limit and the inverse batch ceiling apply. A per-fit failure is recorded in its row. If the full selection exceeds the batch ceiling, the app shows the required work and asks for a smaller selection.
+
+Contrast-only CSVs retain their declared contrast matrix in **Structure Fitting**. An energy-resolved CSV can supply a single-energy signal to **Structure Fitting** and all observed signals to **Multi-energy Comparison**.
 
 ## External CSV formats
 

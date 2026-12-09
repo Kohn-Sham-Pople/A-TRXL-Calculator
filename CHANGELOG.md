@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.0.3 · Development branch
+
+- Generate and fit every unordered combination for selected photon energies and energy counts.
+- Use single-energy ΔI for 1E and automatically build independent covariance-aware contrasts for larger combinations.
+- Display the current structural model, pre-run counts, combination progress, per-fit status, and grouped diagnostics with CSV and JSON exports.
+
 ## v3.0.2 · Development branch
 
 - Combined live displacement editing, structure fitting and identifiability in one tab. Candidate search remains independent and exports the selected XYZ.

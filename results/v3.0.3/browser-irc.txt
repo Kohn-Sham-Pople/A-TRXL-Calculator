@@ -1,0 +1,2 @@
+PASS existing IRC profile and selected Cartesian frame survive workspace navigation
+Chromium 156.0.8078.79 · validation complete
