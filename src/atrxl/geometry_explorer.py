@@ -4,7 +4,8 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from .energy_profile import (
-    coordinate_options, energy_profile, evidence_group, group_label, groups_by_job, is_endpoint, point_label, profile_axis,
+    IRC_EVIDENCE, TS_REFERENCE, coordinate_options, energy_profile, group_label, groups_by_job,
+    is_endpoint, point_label, profile_axis, profile_evidence,
 )
 from .molecular_export import csv_export, json_export, normal
 from .plot_click import clicked
@@ -118,21 +119,22 @@ def explore(frames):
     a, b = st.columns(2)
     unit = a.selectbox("Energy unit", ["kcal/mol", "Hartree", "eV", "kJ/mol"], key="molecular_profile_unit")
     representation = b.radio("Energy representation", ["Relative", "Absolute"], horizontal=True, key="molecular_representation")
+    evidence_groups = profile_evidence(shown)
+    evidence = evidence_groups[0] if evidence_groups else None
+    if len(evidence_groups) > 1:
+        with st.expander("Advanced energy evidence"):
+            evidence = st.selectbox("Verified energy group", evidence_groups, key="molecular_profile_evidence",
+                                    format_func=lambda group: f"{group[0]} · group {evidence_groups.index(group)+1}")
     reference, selected = None, None
     if representation == "Relative":
-        reference = st.selectbox("Relative energy reference",
-                                 ["Lowest-energy geometry", "First geometry", "User-selected geometry"],
-                                 key="molecular_profile_reference")
+        options = ["Lowest-energy geometry", "First geometry", "User-selected geometry"]
+        if evidence and evidence[0] == IRC_EVIDENCE:
+            options.append(TS_REFERENCE)
+        reference = st.selectbox("Relative energy reference", options, key="molecular_profile_reference")
         if reference == "User-selected geometry":
             selected = st.selectbox("Reference geometry for energy", [f.frame_id for f in shown],
                                     format_func={f.frame_id: point_label(f) for f in shown}.get,
                                     key="molecular_profile_reference_frame")
-    evidence_groups = list(dict.fromkeys(group for f in shown if (group := evidence_group(f)) is not None))
-    evidence = evidence_groups[0] if evidence_groups else None
-    if len(evidence_groups) > 1:
-        with st.expander("Advanced energy evidence"):
-            evidence = st.selectbox("Verified energy group", evidence_groups,
-                                    format_func=lambda group: f"{group[0]} · group {evidence_groups.index(group)+1}")
     y, metadata = energy_profile(shown, unit, reference, selected, evidence=evidence)
     for record, value in zip(records, y):
         if evidence_groups or shown[0].calculation_type not in ("XYZ", "Cartesian", "Gaussian Cartesian input"):
@@ -144,7 +146,8 @@ def explore(frames):
                      "energy_evidence": evidence[0] if evidence else None,
                      "frame_mapping": [{"frame_id": f.frame_id, "coordinate": c, "energy": e,
                                         "source_sha256": f.source_sha256, "direction": f.irc_direction,
-                                        "original_energy": f.energy_value, "original_energy_unit": f.energy_unit}
+                                        "original_energy": f.energy_value, "original_energy_unit": f.energy_unit,
+                                        **f.metadata.get("irc_summary_energy", {})}
                                        for f, c, e in zip(shown, x, y)]})
     lookup = {f.frame_id: f for f in available}
     for key, default in ((OFF_KEY, available[0].frame_id), (ON_KEY, available[-1].frame_id)):
@@ -166,6 +169,10 @@ def explore(frames):
             st.plotly_chart(figure, key="molecular_profile")
         if metadata["reference_frame_id"]:
             st.caption(f"Energy reference · {point_label(lookup[metadata['reference_frame_id']])} · {reference}")
+        elif reference == TS_REFERENCE:
+            st.caption("Energy reference · Gaussian summary TS energy")
+        if len(selectable) < len(shown):
+            st.warning(f"{len(shown) - len(selectable)} point(s) lack a verified coordinate or energy for this profile.")
     else:
         st.caption("No verified energy profile for the selected reference and structures. Select geometries from the lists below.")
 

@@ -12,11 +12,11 @@ URL = os.environ.get("ATRXL_APP_URL", "http://127.0.0.1:8505")
 DATA = Path(os.environ.get("ATRXL_TEST_DATA", "/workspace/atrxl-v2-testdata")) / "public"
 SCREENSHOTS = os.environ.get("ATRXL_SCREENSHOTS")
 APP_VERSION = os.environ.get("ATRXL_APP_VERSION", "2.0.3")
-FULL_DOMAIN = APP_VERSION in ("2.0.4", "3.0.0")
+FULL_DOMAIN = APP_VERSION == "2.0.4" or APP_VERSION.startswith("3.")
 ATOMIC = "Atomic Scattering & Contrast" if FULL_DOMAIN else "Calculator"
 MOLECULAR = "Molecular Scattering & Contrast" if FULL_DOMAIN else "Debye Scattering & Double Difference"
 WORKSPACES = ["Home", ATOMIC, MOLECULAR, "About / Scientific Notes"]
-if APP_VERSION == "3.0.0":
+if APP_VERSION.startswith("3."):
     WORKSPACES.insert(3, "Structural Recovery & Inverse Analysis")
 
 

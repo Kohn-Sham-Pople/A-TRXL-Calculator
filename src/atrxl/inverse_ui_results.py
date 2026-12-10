@@ -70,7 +70,8 @@ def plot_curves(q, observed, predictions, key, *, labels=None):
     st.plotly_chart(fig, key=key)
 
 
-def geometry_panels(ref, result, key, registry=(), *, reference_title="Reference", result_title="Selected geometry"):
+def geometry_panels(ref, result, key, registry=(), *, reference_title="Reference", result_title="Selected geometry",
+                    expanded=False):
     n = len(ref.elements)
     selected = None
     if n > 1:
@@ -88,7 +89,8 @@ def geometry_panels(ref, result, key, registry=(), *, reference_title="Reference
             after = np.linalg.norm(result.coordinates_angstrom[i]-result.coordinates_angstrom[j])
             c.metric("Selected pair change (Å)", fmt(after-before))
             c.caption(f"{fmt(before)} Å → {fmt(after)} Å")
-    views = st.expander(f"{reference_title} and {result_title.lower()} · 3D", key=f"inv_pref_views_{key}", on_change="rerun")
+    views = st.expander(f"{reference_title} and {result_title.lower()} · 3D", expanded=expanded,
+                        key=f"inv_pref_views_{key}", on_change="rerun")
     if views.open:
         with views:
             col1, col2 = st.columns(2)
@@ -211,16 +213,17 @@ def render_fit(result, key):
                        "Near-equivalent": i in fit["near_equivalent_start_indices"],
                        "Distinct near-equivalent": i in fit["distinct_near_equivalent_start_indices"]}
                       for i, r in enumerate(fit["all_starts"])], hide_index=True)
-    geometry_panels(reference, run["geometry"], f"{key}_geometry", fit["parameter_registry"])
+    geometry_panels(reference, run["geometry"], f"{key}_geometry", fit["parameter_registry"],
+                    result_title="Recovered geometry", expanded=True)
     diagnostics_tab = st.expander("Identifiability · best fit", key=f"inv_pref_diagnostics_{key}", on_change="rerun")
     if diagnostics_tab.open:
         with diagnostics_tab:
             diagnostic_panel(fit, q, key)
-    with st.expander("Export selected solution"):
-        st.download_button("Download recovered XYZ", xyz_text(run["geometry"]), f"{key}_recovered.xyz",
-                           mime="chemical/x-xyz", on_click="ignore", key=f"{key}_xyz")
+    st.download_button("Download recovered XYZ", xyz_text(run["geometry"]), f"{key}_recovered.xyz",
+                       mime="chemical/x-xyz", on_click="ignore", key=f"{key}_xyz")
+    download_json("Download complete analysis JSON", {**result, "selected_start": options}, f"{key}_analysis")
+    with st.expander("Additional fitting exports"):
         download_csv("Download observation, prediction and residual CSV",
                      curve_table(q, observed, run["prediction"]), f"{key}_curves")
         download_csv("Download fitted parameters CSV", parameters_table(fit, run), f"{key}_parameters")
         download_json("Download parameter registry JSON", fit["parameter_registry"], f"{key}_registry")
-        download_json("Download complete analysis JSON", {**result, "selected_start": options}, f"{key}_analysis")

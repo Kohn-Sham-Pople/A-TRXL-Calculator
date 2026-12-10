@@ -1,0 +1,9 @@
+PASS Atomic nondefault inputs, both scans and CSV/JSON/PNG downloads
+PASS uploaded public trajectory, high-precision scattering and Path Evolution exports
+PASS transferred observation, structural refinement and Jacobian/SVD downloads
+PASS navigation cycle 1: configuration and scientific exports restored
+PASS navigation cycle 2: configuration and scientific exports restored
+PASS navigation cycle 3: configuration and scientific exports restored
+PASS separate browser context has no retained molecular uploads or results
+PASS scoped reset, file removal, scientific invalidation and shared transfer isolation
+Chromium 156.0.8078.79 · workflow completed

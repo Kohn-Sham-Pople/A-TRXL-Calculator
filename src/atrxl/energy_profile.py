@@ -8,6 +8,8 @@ ENERGY_UNITS = {"Hartree": "hartree", "eV": "eV", "kcal/mol": "kcal/mol", "kJ/mo
 SCAN_COORDINATES = {"R": ("Distance", "Å"), "B": ("Distance", "Å"),
                     "A": ("Bond angle", "°"), "D": ("Dihedral angle", "°")}
 ENDPOINTS = {"scan_endpoint", "irc_endpoint", "optimized_endpoint", "single_point"}
+IRC_EVIDENCE = "Gaussian IRC reaction-path summary"
+TS_REFERENCE = "Transition state (TS)"
 
 
 def is_endpoint(frame):
@@ -76,6 +78,8 @@ def profile_axis(frames, coordinate=0):
         known = {f.metadata.get("reaction_coordinate_unit") for f in frames if f.scan_coordinate is not None}
         if len(known) == 1 and (unit := next(iter(known))) not in (None, "", "unstated Gaussian reaction coordinate"):
             return [f.scan_coordinate for f in frames], f"Reaction coordinate ({unit})"
+        if known:
+            return [f.scan_coordinate for f in frames], "Reaction coordinate (Gaussian units unstated)"
     if first.calculation_type == "Optimization":
         return [f.metadata.get("cclib_frame_index", f.frame_index) + 1 for f in frames], "Optimization step"
     return [f.frame_index for f in frames], "File frame index"
@@ -94,6 +98,8 @@ def verified_energy_ev(frame):
 
 
 def evidence_group(frame):
+    if native := frame.metadata.get("irc_summary_energy"):
+        return IRC_EVIDENCE, native["summary_line_1based"]
     if verified_energy_ev(frame) is None:
         return None
     meta = frame.metadata
@@ -109,10 +115,19 @@ def evidence_group(frame):
 
 def energy_profile(frames, unit="kcal/mol", reference="Lowest-energy geometry", selected=None, *, evidence=None):
     if evidence is None:
-        evidence = next((key for f in frames if (key := evidence_group(f)) is not None), None)
+        evidence = next(iter(profile_evidence(frames)), None)
     job = frame_group(frames[0])
-    original = [verified_energy_ev(f) if frame_group(f) == job and evidence_group(f) == evidence else None
-                for f in frames]
+    matching = [frame_group(f) == job and evidence_group(f) == evidence for f in frames]
+    native = evidence is not None and evidence[0] == IRC_EVIDENCE
+    if native:
+        records = [f.metadata["irc_summary_energy"] if match else None for f, match in zip(frames, matching)]
+        ts = next((r["ts_absolute_hartree"] for r in records if r), None)
+        field = "ts_relative_hartree" if reference else "absolute_hartree"
+        original = [r[field] if r else None for r in records]
+        original_unit = "hartree"
+    else:
+        original = [verified_energy_ev(f) if match else None for f, match in zip(frames, matching)]
+        original_unit = "eV"
     candidates = [i for i, value in enumerate(original) if value is not None]
     if reference == "First geometry":
         i = 0
@@ -122,19 +137,28 @@ def energy_profile(frames, unit="kcal/mol", reference="Lowest-energy geometry", 
         i = next((i for i, frame in enumerate(frames) if frame.frame_id == selected), None)
     else:
         i = None
-    origin = original[i] if i is not None else None
+    origin = 0.0 if native and reference == TS_REFERENCE and ts is not None else original[i] if i is not None else None
+    conversion = ENERGY_UNITS[unit]
     values = []
     for energy in original:
         if energy is None or (reference is not None and origin is None):
             values.append(None)
         else:
             delta = energy - (origin if reference else 0.)
-            values.append(delta if unit == "eV" else float(convertor(delta, "eV", ENERGY_UNITS[unit])))
+            values.append(delta if conversion == original_unit else float(convertor(delta, original_unit, conversion)))
+    absolute_origin_ev = origin
+    if native and origin is not None:
+        absolute_origin_ev = float(convertor(ts if i is None else records[i]["absolute_hartree"], "hartree", "eV"))
     return values, {
         "unit": unit, "representation": "Relative" if reference else "Absolute",
         "reference_method": reference, "reference_frame_id": frames[i].frame_id if i is not None else None,
-        "reference_energy_eV": origin,
+        "reference_energy_eV": absolute_origin_ev,
     }
+
+
+def profile_evidence(frames):
+    evidence = dict.fromkeys(group for f in frames if (group := evidence_group(f)) is not None)
+    return sorted(evidence, key=lambda group: group[0] != IRC_EVIDENCE)
 
 
 def coordinate_ready(values):

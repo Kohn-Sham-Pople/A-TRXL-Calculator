@@ -1,0 +1,6 @@
+PASS four evaluated energies, Molecular-to-Inverse handoff and streamlined navigation
+PASS free-p candidate search and XYZ export before defining a structural model
+Streamlit numerical runtime {"python": "$ATRXL_ENV/bin/python", "numpy": ["2.5.4", "$ATRXL_ENV/lib/python3.12/site-packages/numpy/__init__.py"], "scipy": ["1.18.1", "$ATRXL_ENV/lib/python3.12/site-packages/scipy/__init__.py"], "float64": {"array": "ndarray", "name": "float64", "type": "float64", "num": 12, "itemsize": 8}, "longdouble": {"array": "ndarray", "name": "float128", "type": "longdouble", "num": 13, "itemsize": 16}}
+PASS live pair definition, fixed-displacement controls, fixed/free-p fitting and diagnostic export
+PASS 1E/2E/3E/4E fits on a common grid, persisted results and input-change invalidation
+Chromium 156.0.8078.79 · validation complete

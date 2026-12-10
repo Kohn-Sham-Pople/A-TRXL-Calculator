@@ -1,0 +1,6 @@
+D free_p=False status=1 rank=1 array=ndarray dtype_type=float64 dtype_num=12 itemsize=8
+D free_p=True status=3 rank=2 array=ndarray dtype_type=float64 dtype_num=12 itemsize=8
+near free_p=False status=2 rank=1 array=ndarray dtype_type=float64 dtype_num=12 itemsize=8
+near free_p=True status=2 rank=2 array=ndarray dtype_type=float64 dtype_num=12 itemsize=8
+PASS free_p=False: 15 automated combinations on 604 common q points
+PASS free_p=True: 15 automated combinations on 604 common q points

@@ -229,13 +229,6 @@ def show_result(frame, metadata):
     show_notes(metadata)
 
 
-def retain_hidden_values(*keys):
-    # Streamlit normally removes state for widgets that were not rendered.
-    for key in keys:
-        if key in st.session_state:
-            st.session_state[key] = st.session_state[key]
-
-
 def render_calculator():
     st.header("Atomic Scattering & Contrast")
     st.caption("Calculate atomic scattering factors, pair weights and anomalous contrast.")
@@ -291,8 +284,6 @@ def render_calculator():
             "Comparison sources", tuple(SOURCE_LABELS), default=list(SOURCES), format_func=SOURCE_LABELS.get,
             key="comparison_sources",
         ))
-    else:
-        retain_hidden_values("comparison_sources")
     show_domain_details(pair, dict.fromkeys((source, *comparisons)))
 
     st.divider()
@@ -303,11 +294,6 @@ def render_calculator():
         variables = ("Efar", "Enear") if selection == "Both" else (selection,)
     else:
         variables = ("E",) if output == "W" else ("Enear",)
-        retain_hidden_values("scan_variable")
-    if "Efar" not in variables:
-        retain_hidden_values("efar_min", "efar_max")
-    elif variables == ("Efar",):
-        retain_hidden_values("emin", "emax")
     scans = {}
     if enable_energy and q is not None and q >= 0:
         st.caption(f"Minimum energy at fixed q: {minimum_energy(q):.6g} keV")

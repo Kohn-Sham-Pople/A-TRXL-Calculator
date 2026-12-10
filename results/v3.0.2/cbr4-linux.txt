@@ -1,0 +1,10 @@
+Supplied Gaussian geometries
+Completed starts 9/9
+D free_p=False status=1 rank=1 array=ndarray dtype_type=float64 dtype_num=12 itemsize=8
+Completed starts 9/9
+D free_p=True status=3 rank=2 array=ndarray dtype_type=float64 dtype_num=12 itemsize=8
+Completed starts 9/9
+near free_p=False status=2 rank=1 array=ndarray dtype_type=float64 dtype_num=12 itemsize=8
+Completed starts 9/9
+near free_p=True status=2 rank=2 array=ndarray dtype_type=float64 dtype_num=12 itemsize=8
+PASS 1E–4E comparisons on 604 common q points and export-ready diagnostics

@@ -1,0 +1,25 @@
+WARNING: The directory 'local pip cache' or its parent directory is not owned or is not writable by the current user. The cache has been disabled. Check the permissions and owner of that directory. If executing pip with sudo, you should use sudo's -H flag.
+Processing $VALIDATION_WORKDIR/release-src
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Getting requirements to build wheel: started
+  Getting requirements to build wheel: finished with status 'done'
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: atrxl-calculator
+  Building wheel for atrxl-calculator (pyproject.toml): started
+  Building wheel for atrxl-calculator (pyproject.toml): finished with status 'done'
+  Created wheel for atrxl-calculator: filename=atrxl_calculator-3.0.1-py3-none-any.whl size=1816430 sha256=10ce97db7660c3e867d6d8eb83205eaa59c79652bb7da11b96dd6106b5f85d0c
+  Stored in directory: /tmp/pip-ephem-wheel-cache-gm8khbjh/wheels/a3/a7/0a/f1777a83d9e31b45e9f4382464effd71914e99c92cb8106615
+Successfully built atrxl-calculator
+
+[notice] A new release of pip is available: 25.0.1 -> 26.3
+[notice] To update, run: python -m pip install --upgrade pip
+WARNING: The directory 'local pip cache' or its parent directory is not owned or is not writable by the current user. The cache has been disabled. Check the permissions and owner of that directory. If executing pip with sudo, you should use sudo's -H flag.
+Processing ./wheels/atrxl_calculator-3.0.1-py3-none-any.whl
+Installing collected packages: atrxl-calculator
+Successfully installed atrxl-calculator-3.0.1
+
+[notice] A new release of pip is available: 25.0.1 -> 26.3
+[notice] To update, run: python -m pip install --upgrade pip
+PASS installed wheel version and application assets

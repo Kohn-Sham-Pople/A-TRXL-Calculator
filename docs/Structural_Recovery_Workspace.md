@@ -1,100 +1,54 @@
 # Structural Recovery & Inverse Analysis
 
-From a clean Python 3.12 environment, install with
-`python -m pip install -r requirements.txt` and `python -m pip install --no-deps -e .`.
-Start the calculator with `python -m streamlit run app.py`. On Windows, the
-same commands work from the activated Conda prompt described in the README.
+## Start from an observation
 
-## Fit a public synthetic example
+1. In **Molecular Scattering & Contrast**, upload the Gaussian or XYZ structures and choose Pump-off and Pump-on.
+2. Enter **Enear**, **Efar** and the physical q grid. For an energy series, enter additional energies in keV, separated by commas. The energy-resolved download includes pump-off, pump-on and ΔI at each energy. **Custom energy contrasts** takes one JSON row per contrast, with columns in far, near and additional-energy order.
+3. Select **Calculate molecular scattering**, then **Send to Inverse Analysis**. **Observation & Reference** shows the reference structure, photon energies and signal. Choose the near-minus-far double difference or one single-energy ΔI. Energy-resolved observations remain available for comparison.
+4. To import an observation instead, choose **External CSV**, upload its CSV and reference structure, specify its observable, photon energies and source, then select **Validate observation**.
 
-1. Choose **Structural Recovery & Inverse Analysis**. In **Observation & reference**,
-   choose **Synthetic Benchmark** and click **Load synthetic benchmark**. The
-   demonstration uses the public Br₂-like geometry, a +0.10 Å stretch and p=0.65.
-2. In **Structural model**, expand **Add or edit Cartesian parameter**. Add a
-   bond stretch between atoms 0 and 1 with both ends moving along their original
-   separation axis. Use initial amplitude 0 Å, bounds from −0.20 to +0.20 Å
-   and scale 0.10 Å. Save the parameter. All distances are derived from the
-   same Cartesian coordinates.
-3. In **Refinement & identifiability**, set fixed p to 0.65 or enable **Fit
-   excitation fraction**. Click **Run Refinement**. Choose a multistart
-   result, inspect the curve and residual, and compare geometries using
-   two atom indices. The identifiability panel is explicitly tied to the
-   best fit. Expand **Export selected solution** to download the selected XYZ
-   and the corresponding CSV and analysis JSON.
-4. In **Candidate search**, the example library includes translated
-   equivalents. Select the frames to test and run with either fixed
-   or fitted p. Equal predicted signals can produce a tied group.
+The transfer supplies the Pump-off geometry and the calculated signals on their common physically accessible q range. The forward result stays in the active Molecular workspace.
 
-To transfer an existing result, run **Calculate molecular scattering** in
-**Molecular Scattering & Contrast** and click **Send to Inverse Analysis**.
-The inverse tab offers D, near ΔI and far ΔI. The transfer carries the
-reference, physical q choices, energies and provenance. It does not carry
-the pump-on target. The forward result remains in the molecular workspace.
+## Compare candidate geometries
 
-## External observations
+In **Candidate Search**, upload a candidate library and select the frames to compare. Gaussian outputs default to accepted endpoints. Enable intermediate geometries when you want those included. Choose a fixed excitation fraction or enable **Fit excitation fraction**, then select **Run Candidate Search**. Review the ranking, observed and fitted curves, and geometry. The selected candidate is available as XYZ.
 
-Upload a CSV and a reference structure using Gaussian `.out`, `.log`, `.gjf`,
-`.com` or `.xyz`. When several frames are available, select the reference
-by file, job and frame. Enter the energy unit, source, signal units and
-precision provenance, then click **Validate observation**.
+Candidate geometry atom order must match the reference. If it differs, expand **Explicit atom mapping and limits** and supply the target index for each reference atom, in reference order. Indices start at zero. Candidate ties can occur.
 
-| Observable | Required CSV columns | Energy order |
-| --- | --- | --- |
-| Single-energy ΔI | `q_Ainv,delta_I_e2` | One measurement energy |
-| Double difference D | `q_Ainv,D_e2` | Near, far |
-| Raw multi-energy ΔI | `q_Ainv,delta_I_1_e2,delta_I_2_e2,…` | Same order as numbered columns |
-| Contrast-only | `q_Ainv,contrast_1_e2,contrast_2_e2,…` | Same order as matrix columns |
+## Fit structural displacements
 
-Contrast coefficients are a JSON matrix in energy-column order. For example
-`[[-1,1,0],[-1,0,1]]` gives two differences relative to energy 1. Signals
-use relative electrons², and q is physical Å⁻¹ in strictly increasing
-order. q=0 is diagnostic and stays out of the fit. Single and double
-observations outside their elastic q/E limits are rejected. Joint analysis
-displays the intersection mask rather than interpolating missing q.
+1. Open **Structure Fitting** and select **Add displacement**. For a **Pair Distance Displacement**, choose any two reference atoms and whether i, j or both move along the reference pair axis. Atomic, group and explicit Cartesian displacements are also available.
+2. For **Optimize displacement**, enter an initial value and minimum and maximum amplitudes in Å. For **Fix displacement**, enter the amplitude to hold fixed. A zero amplitude applies no motion from that term. Other modes may still change the same pair distance.
+3. Set the fixed excitation fraction or enable **Fit excitation fraction**, then select **Run Structure Fitting**. Edits take effect when you run the fit. The same screen shows the fitted values, residuals, reference and recovered geometries, selected pair distances and downloads.
+4. **Advanced optimizer settings** contains the maximum number of residual evaluations per start, multistarts, solver tolerances, workload limit, scales and the minimum separation guard. **Identifiability · best fit** contains the scaled Jacobian, SVD, numerical rank, condition number and active bounds. **All multistarts and near-equivalent solutions** shows solution consistency.
 
-For a worked upload, use [the simulated Br₂ D CSV](../examples/inverse_br2_double_difference.csv)
-and [its reference XYZ](../examples/br2_reference.xyz) with 13.45, 12 keV and
-XrayDB. The CSV is generated from the public example with p=0.65 and the
-existing standard-precision forward model. It is independent of the historical
-Gaussian fixtures and private frozen archives.
+## Compare photon energy subsets
 
-Candidates use the reference atom order unless you supply the explicit
-zero-based target indices in reference order in **Explicit atom mapping and
-limits**. Atom labels identify elements and indices. Repeated elements require
-an explicit correspondence whenever ordering is uncertain.
+1. Review **Current structural fitting model** in **Multi-energy Comparison**.
+2. Choose **Photon energies to compare** and **Number of energies to compare**. The app lists the combination counts before running. Selecting all sizes for four energies gives 4 single energies, 6 pairs, 4 triples and 1 four-energy combination.
+3. Select **Run Multi-energy Comparison**. Each configuration fits independently from the current Structure Fitting model and optimizer starts on one common physical q grid.
 
-## Advanced analysis
+One energy uses its ΔI. Larger combinations fit independent differences against their lowest energy, with the shared-reference covariance propagated through the existing GLS fit. The Phase 3 unit covariance convention supplies numerical weights when covariance is unavailable. Supplied raw covariance is retained for the selected energies. Experimental precision and measurement resources are unspecified.
 
-- **Multi-energy** selects measured energies, raw or contrast rows, the
-  reference energy, and an equal-precision, fixed-budget or declared
-  covariance model. Covariance accepts one energy matrix or a matrix
-  per q in JSON. Fit and diagnostics use the same whitening. The alternative
-  budget sensitivities are evaluated at the fitted geometry. A relative
-  gain requires a scientifically comparable baseline singular value.
-- **Competing models** fits full, restricted, no-change and named
-  alternative Cartesian registries. Use alternating-q holdout to check
-  each family's numerical fit, and use a nonzero finite amplitude to
-  perturb the full model's weakest structural direction. Source
-  sensitivity holds the chosen full-model geometry fixed.
-- **Model mismatch** has separate panels for truth and inverse settings.
-  The truth can use an omitted displacement, an electronic correction,
-  a Br-only alternate source, a different p, or an additive baseline.
-  Compare the predicted signal, fit, element-pair distances and signed
-  bias of shared parameter definitions. The residual and bias cuts
-  are descriptive.
+View every configuration in its energy-count group. The largest minimum singular value among converged full-rank fits is identified within each group. This is a local sensitivity measure. Residuals are reported for their own observation types. Select a configuration to view its curves, recovered structure, Jacobian and SVD. CSV includes a row for every combination. JSON also records the complete fit, model, internal reference, contrast matrix, and covariance.
 
-## Scientific scope
+The existing per-fit work limit and the inverse batch ceiling apply. A per-fit failure is recorded in its row. If the full selection exceeds the batch ceiling, the app shows the required work and asks for a smaller selection.
 
-The forward model uses isotropic coherent Debye scattering and neutral-atom
-factors. The inverse model fits restricted geometry-only Cartesian modes.
-Diagnostics address local identifiability and may reveal structural
-degeneracy or sensitivity to model mismatch. The budgets, electronic
-corrections and additive signals are synthetic or assumed. Calibrated
-experimental covariance, experimental confidence intervals, and demonstrated
-experimental A-TRXL superiority are outside this implementation.
+Contrast-only CSVs retain their declared contrast matrix in **Structure Fitting**. An energy-resolved CSV can supply a single-energy signal to **Structure Fitting** and all observed signals to **Multi-energy Comparison**.
 
-Observation data and geometry are held in the active Streamlit session.
-Widget edits invalidate displayed outputs whenever their input signatures
-differ. Explicit run actions perform numerical fits and report completed
-starts. The [Stage 1 API](Inverse_Stage1_API.md) and [Stage 2 API](Advanced_Stage2_API.md)
-describe the same computational backend.
+## External CSV formats
+
+| Observable | Required columns |
+| --- | --- |
+| Single-energy ΔI | `q_Ainv,delta_I_e2` |
+| Double difference | `q_Ainv,D_e2` |
+| Raw multi-energy ΔI | `q_Ainv,delta_I_1_e2,delta_I_2_e2,…` |
+| Contrast-only | `q_Ainv,contrast_1_e2,contrast_2_e2,…` |
+
+Use physical q in Å⁻¹ and relative electrons². Enter the measurement energies in column order for raw multi-energy and contrast observations. For a double difference, enter the near energy first. Contrast-only input requires the matrix used to transform the raw energy signals. See the [inverse API](Inverse_Stage1_API.md) and [energy analysis API](Advanced_Stage2_API.md).
+
+## Session and diagnostics
+
+Switching workspaces preserves inputs and completed results within the active browser session. Changing scientific inputs hides results from the previous configuration. **Reset Inverse Workspace** clears the current inverse session data.
+
+If a fitting error needs investigation, **Advanced optimizer settings → Download runtime diagnostics** records the Python executable, library versions and NumPy dtype identities. The Streamlit terminal also records numerical type or linear algebra errors with their traceback.

@@ -1,0 +1,6 @@
+GitHub Actions run 48271830085, job 148191362375 (Windows x64).
+2026-12-09T09:32:46.3087742Z Microsoft Windows Server 2025
+2026-12-09T09:34:17.6020792Z Windows-2025Server-10.0.26100-SP0 {'python': 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\python.exe', 'numpy': ['2.5.5', 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\numpy\\__init__.py'], 'scipy': ['1.18.1', 'C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\site-packages\\scipy\\__init__.py'], 'float64': {'array': 'ndarray', 'name': 'float64', 'type': 'float64', 'num': 12, 'itemsize': 8}, 'longdouble': {'array': 'ndarray', 'name': 'float64', 'type': 'longdouble', 'num': 13, 'itemsize': 8}}
+2026-12-09T09:34:23.7093502Z PASS free_p=False: 15 automated combinations on 604 common q points
+2026-12-09T09:34:23.7094209Z PASS free_p=True: 15 automated combinations on 604 common q points
+2026-12-09T09:34:47.6353371Z 22 passed in 22.52s

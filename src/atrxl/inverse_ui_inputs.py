@@ -10,14 +10,18 @@ import pandas as pd
 import streamlit as st
 
 from .difference import double_difference
+from .feasibility import accessible
 from .geometry import make_frame
 from .geometry_visualization import molecule_figure
 from .inverse import CartesianMode, Observation, StructuralModel, UNITS, cartesian_displacement, pair_stretch, synthetic_observation
-from .inverse_session import Dataset, ERRORS, TRANSFER, capture_upload, parse_uploaded, run_result, signature
+from .inverse_session import Dataset, ERRORS, TRANSFER, capture_upload, clear_upload, parse_uploads, run_result, signature
+from .plotting import interactive
 from .sources import LEGACY_SOURCES, SOURCES
 from .validation import CalculationError, WORKSPACE_DOMAIN, q_grid
 
-KINDS = ("Atomic displacement", "Group displacement", "Bond stretch", "Nonbonded distance", "Cartesian vectors")
+PAIR = "Pair Distance Displacement"
+KINDS = (PAIR, "Atomic displacement", "Group displacement", "Cartesian vectors")
+LEGACY_PAIRS = {"Bond stretch", "Nonbonded distance", "bond_stretch", "nonbonded_distance"}
 GEOMETRY_EXT = ["out", "log", "gjf", "com", "xyz"]
 SOURCE_OPTIONS = tuple(dict.fromkeys((*SOURCES, *LEGACY_SOURCES)))
 
@@ -26,8 +30,13 @@ def uploader(label, slot, extensions, *, multiple=False):
     storage = f"inv_upload_{slot}"
     key = f"inv_file_{slot}"
     st.file_uploader(label, type=extensions, accept_multiple_files=multiple,
-                     key=key, on_change=capture_upload, args=(key, storage))
-    return st.session_state.get(storage)
+                     key=key, on_change=capture_upload, args=(key, slot))
+    saved = st.session_state.get(storage)
+    if saved:
+        names = ", ".join(name for name, _ in saved) if multiple else saved[0]
+        st.caption(f"Workspace upload · {names}")
+        st.button(f"Remove {label.lower()}", key=f"inv_clear_{slot}", on_click=clear_upload, args=(key, slot))
+    return saved
 
 
 def frame_label(frame):
@@ -39,10 +48,11 @@ def reference_input():
     if not upload:
         return None
     try:
-        name, content = upload
-        frames = parse_uploaded(content, name)
-        return st.selectbox("Reference frame", frames, format_func=frame_label, key="inv_reference_frame",
-                            accept_new_options=False)
+        frames = parse_uploads("reference", (upload,))
+        by_id = {frame.frame_id: frame for frame in frames}
+        selected = st.selectbox("Reference frame", list(by_id), format_func=lambda fid: frame_label(by_id[fid]),
+                                key="inv_pref_reference_frame")
+        return by_id[selected]
     except ERRORS as exc:
         st.error(str(exc))
         return None
@@ -142,25 +152,33 @@ def synthetic_run():
 
 
 def observations_input():
-    mode = st.radio("Observation source", ["Synthetic Benchmark", "Molecular Workspace", "External CSV"],
+    mode = st.radio("Observation source", ["Molecular Workspace", "External CSV"],
                     horizontal=True, key="inv_pref_input")
     if mode == "Molecular Workspace":
         saved = st.session_state.get(TRANSFER)
         if saved is None:
             st.info("Calculate a molecular result and select Send to Inverse Analysis.")
             return None
-        ref, observations, info = saved
-        choose = st.selectbox("Signal to fit", ("D", "near", "far"),
-                              format_func={"D": "D(q) · near minus far", "near": "ΔI(q) · near energy", "far": "ΔI(q) · far energy"}.get,
-                              key="inv_pref_transfer_curve")
-        dataset = with_channels(ref, observations, active=choose, origin="Molecular handoff", metadata=info)
-    elif mode == "Synthetic Benchmark":
-        st.info("Br₂ benchmark with a fixed reference and a synthetic near-minus-far observation.")
-        if st.button("Load synthetic benchmark", type="primary", key="inv_load_demo"):
-            st.session_state["inv_demo"] = synthetic_run()
-        dataset = st.session_state.get("inv_demo")
+        _, observations, _, spectrum = saved
+        labels = {key: f"Single-energy ΔI · {obs.energy_keV[0]:g} keV"
+                  for key, obs in observations.items() if key.startswith("energy_")}
+        if not labels:
+            labels = {key: f"Single-energy ΔI · {observations[key].energy_keV[0]:g} keV" for key in ("near", "far")}
+        options = {"D": "Double difference · near minus far", **labels}
+        choose = st.selectbox("Signal to fit", list(options), format_func=options.__getitem__, key="inv_pref_transfer_curve")
+        dataset = replace(spectrum, active=observations[choose])
     else:
         dataset = csv_input()
+        if dataset is not None and dataset.active is None and dataset.contrasts is None:
+            channel = st.selectbox("Signal to fit", range(len(dataset.energies)),
+                                   format_func=lambda i: f"Single-energy ΔI · {dataset.energies[i]:g} keV",
+                                   key="inv_pref_csv_curve")
+            common = (dataset.q > 0) & accessible(dataset.q, *dataset.energies)
+            active = Observation(dataset.q[common], dataset.values[channel, common], "delta_I",
+                                 (dataset.energies[channel],), dataset.source, dataset.mode,
+                                 origin="external_csv", reference_fingerprint=dataset.reference.fingerprint,
+                                 precision=dataset.precision)
+            dataset = replace(dataset, active=active)
     if dataset is not None:
         show_observation(dataset)
     return dataset
@@ -168,7 +186,8 @@ def observations_input():
 
 def show_observation(dataset):
     st.subheader("Validated observation")
-    observable = dataset.active.kind if dataset.active else ("Contrast-only" if dataset.contrasts is not None else "Raw ΔI")
+    observable = (("Double difference" if dataset.active.kind == "D" else "Single-energy ΔI") if dataset.active
+                  else ("Contrast-only" if dataset.contrasts is not None else "Raw multi-energy ΔI"))
     a, b, c = st.columns(3)
     a.metric("Signal", observable)
     b.metric("Requested q points", len(dataset.q))
@@ -181,111 +200,126 @@ def show_observation(dataset):
         st.json(dataset.metadata or {}, expanded=False)
     st.plotly_chart(molecule_figure(dataset.reference, title="Reference geometry · zero-based atom indices"),
                     key="inv_reference_3d")
+    if dataset.active:
+        q, curves = dataset.active.q, {observable: dataset.active.y}
+    else:
+        q = dataset.q
+        labels = ([f"Contrast {i}" for i in range(1, len(dataset.values) + 1)] if dataset.contrasts is not None
+                  else [f"ΔI · {energy:g} keV" for energy in dataset.energies])
+        curves = dict(zip(labels, dataset.values))
+    st.plotly_chart(interactive(q, curves, "Physical q (Å⁻¹)", "Observation", ylabel=UNITS),
+                    key="inv_observation_plot")
 
 
 def build_mode(reference, entry):
     name, parameter_type = entry["name"], entry["type"]
     lower, upper = entry["lower"], entry["upper"]
+    if not name:
+        raise CalculationError("Enter a name for each displacement.")
+    if not entry["fixed"] and lower >= upper:
+        raise CalculationError(f"{name} requires a minimum displacement below its maximum.")
+    if not lower <= entry["initial"] <= upper:
+        raise CalculationError(f"{name} requires an initial displacement within its bounds.")
     properties = {"name": name, "lower": lower, "upper": upper, "scale": entry["scale"],
                   "initial": entry["initial"], "fixed": entry["fixed"], "parameter_id": entry["id"]}
     if parameter_type == "Cartesian vectors":
         return CartesianMode(vectors=json.loads(entry["direction"]), **properties)
     atoms = entry["atoms"]
-    if parameter_type in ("Bond stretch", "Nonbonded distance"):
+    if parameter_type == PAIR or parameter_type in LEGACY_PAIRS:
         if len(atoms) != 2:
             raise CalculationError("A fixed-reference pair mode requires two distinct atom indices")
-        return pair_stretch(reference, *atoms, nonbonded=parameter_type == "Nonbonded distance",
+        mode = pair_stretch(reference, *atoms, nonbonded=parameter_type in ("Nonbonded distance", "nonbonded_distance"),
                             move=entry["move"], **properties)
+        return replace(mode, parameter_type="pair_distance_displacement") if parameter_type == PAIR else mode
     if (parameter_type == "Atomic displacement" and len(atoms) != 1
             or parameter_type == "Group displacement" and len(atoms) < 2):
         raise CalculationError("Select one atom for an atomic mode or multiple atoms for a group mode")
     return cartesian_displacement(reference, atoms, parse_list(entry["direction"], "Direction"), **properties)
 
 
-def mode_editor(reference, scope="model"):
+def add_motion(rows, atom_count):
+    number = st.session_state.get("inv_motion_number", 0) + 1
+    while f"motion_{number}" in rows:
+        number += 1
+    st.session_state["inv_motion_number"] = number
+    pid = f"motion_{number}"
+    rows[pid] = {"id": pid, "name": f"Motion {number}", "type": PAIR if atom_count > 1 else "Atomic displacement",
+                 "atoms": list(range(min(2, atom_count))), "move": "both", "direction": "1, 0, 0",
+                 "initial": 0., "lower": -.2, "upper": .2, "scale": .1, "fixed": False}
+
+
+def motion_controls(reference):
+    st.subheader("Atomic motions to fit")
+    st.caption("Add a displacement and set its bounds. Changes apply directly to the next fit.")
     registries = st.session_state.setdefault("inv_registries", {})
-    identity = (reference.fingerprint, scope)
-    rows = registries.setdefault(identity, {})
-    rev = st.session_state.get(f"inv_revision_{scope}", 0)
-    prefix = f"inv_edit_{scope}_{reference.fingerprint[:10]}_{rev}"
-    with st.expander("Add or edit Cartesian parameter"):
-        pid = st.selectbox("Parameter to edit", [None, *rows], format_func=lambda v: "Add new parameter" if v is None else v,
-                           key=prefix + "_which")
-        row = rows.get(pid, {})
-        kind = st.selectbox("Parameter type", KINDS, index=KINDS.index(row.get("type", "Bond stretch")),
-                            key=f"{prefix}_{pid}_type")
-        with st.form(f"{prefix}_{pid}_{kind}_form"):
+    rows = registries.setdefault((reference.fingerprint, "model"), {})
+    st.button("Add displacement", key="inv_add_motion", on_click=add_motion, args=(rows, len(reference.elements)))
+    for pid, entry in tuple(rows.items()):
+        prefix = f"inv_edit_{reference.fingerprint[:12]}_{pid}"
+        kind = PAIR if entry["type"] in LEGACY_PAIRS else entry["type"]
+        with st.container(border=True):
             a, b = st.columns(2)
-            new_pid = a.text_input("Parameter ID", row.get("id", f"mode_{len(rows) + 1}"))
-            name = b.text_input("Parameter name", row.get("name", "Bond stretch" if "stretch" in kind else kind))
-            default_atoms = list(range(min(2 if kind != "Atomic displacement" else 1, len(reference.elements))))
-            atoms = st.multiselect("Affected atoms / reference pair", range(len(reference.elements)),
-                                   default=row.get("atoms", default_atoms),
-                                   format_func=lambda i: f"{i} · {reference.elements[i]}")
-            move = "both"
-            direction = row.get("direction", "1, 0, 0")
-            if kind in ("Bond stretch", "Nonbonded distance"):
-                move = st.selectbox("Moving endpoint", ["both", "i", "j"],
-                                    index=["both", "i", "j"].index(row.get("move", "both")))
-                st.caption("Amplitude acts along the fixed reference pair axis. Cartesian geometry determines every distance.")
+            name = a.text_input("Displacement name", entry["name"], key=f"{prefix}_name")
+            kind = b.selectbox("Displacement type", KINDS, index=KINDS.index(kind), key=f"{prefix}_kind")
+            behavior = st.radio("Parameter behavior", ["Optimize displacement", "Fix displacement"],
+                                index=int(entry["fixed"]), horizontal=True, key=f"{prefix}_behavior")
+            fixed = behavior == "Fix displacement"
+            atoms, move, direction = entry["atoms"], entry["move"], entry["direction"]
+            atom_options = list(range(len(reference.elements)))
+            label = lambda i: f"{i} · {reference.elements[i]}"
+            if kind == PAIR and len(atom_options) >= 2:
+                a, b, c = st.columns(3)
+                default_pair = atoms if len(atoms) == 2 else [0, 1]
+                i = a.selectbox("Reference atom i", atom_options, index=default_pair[0],
+                                format_func=label, key=f"{prefix}_pair_i")
+                j = b.selectbox("Reference atom j", atom_options, index=default_pair[1],
+                                format_func=label, key=f"{prefix}_pair_j")
+                atoms = [i, j]
+                move = c.selectbox("Moving endpoint", ["both", "i", "j"], index=["both", "i", "j"].index(move),
+                                   key=f"{prefix}_move")
+                st.caption("Displacement follows the reference pair axis. Other motions can also change this distance.")
+            elif kind == PAIR:
+                atoms = []
             elif kind == "Cartesian vectors":
-                default = json.dumps([[1., 0., 0.] if i in atoms else [0., 0., 0.] for i in range(len(reference.elements))])
-                direction = st.text_area("Displacement vectors · JSON N×3 in atom index order",
-                                         direction if direction.startswith("[") else default)
+                default = direction if direction.startswith("[") else json.dumps(
+                    [[1., 0., 0.] if i in atoms else [0., 0., 0.] for i in atom_options])
+                direction = st.text_area("Displacement vectors (JSON, N×3)", default, key=f"{prefix}_vectors")
             else:
-                direction = st.text_input("Cartesian direction (x, y, z)", direction)
-            a, b, c, d = st.columns(4)
-            initial = a.number_input("Initial (Å)", value=row.get("initial", 0.), format="%.6f")
-            lower = b.number_input("Lower bound (Å)", value=row.get("lower", -.2), format="%.6f")
-            upper = c.number_input("Upper bound (Å)", value=row.get("upper", .2), format="%.6f")
-            scale = d.number_input("Scale (Å)", value=row.get("scale", .1), format="%.6f")
-            fixed = st.checkbox("Fixed parameter", value=row.get("fixed", False))
-            st.caption("Units · Å displacement amplitude")
-            save = st.form_submit_button("Save parameter", key=prefix + "_save")
-            delete = st.form_submit_button("Delete parameter", disabled=pid is None, key=prefix + "_delete")
-        if save or delete:
-            try:
-                if delete:
-                    del rows[pid]
+                default = direction if not direction.startswith("[") else "1, 0, 0"
+                if kind == "Atomic displacement":
+                    atom = st.selectbox("Affected atom", atom_options, index=atoms[0] if atoms else 0,
+                                        format_func=label, key=f"{prefix}_atom")
+                    atoms = [atom]
                 else:
-                    new_pid = new_pid.strip()
-                    if not new_pid or (new_pid in rows and new_pid != pid):
-                        raise CalculationError("Specify a unique, nonempty parameter ID")
-                    updated = dict(id=new_pid, type=kind, name=name.strip(), atoms=atoms, direction=direction,
-                                   move=move, initial=initial, lower=lower, upper=upper, scale=scale, fixed=fixed)
-                    build_mode(reference, updated)
-                    if pid is not None and pid != new_pid:
-                        del rows[pid]
-                    rows[new_pid] = updated
-                st.session_state[f"inv_revision_{scope}"] = rev + 1
-                st.rerun()
-            except ERRORS as exc:
-                st.error(str(exc))
-    return tuple(build_mode(reference, row) for row in rows.values())
+                    atoms = st.multiselect("Affected atoms", atom_options, default=atoms,
+                                           format_func=label, key=f"{prefix}_atoms")
+                direction = st.text_input("Cartesian direction (x, y, z)", default, key=f"{prefix}_direction")
+            if fixed:
+                initial = st.number_input("Fixed displacement value (Å)", value=entry["initial"], format="%.6f",
+                                          key=f"{prefix}_fixed_value")
+                lower = upper = initial
+                st.caption("This amplitude stays fixed and is excluded from the fit. Zero applies no displacement from this mode.")
+            else:
+                a, b, c = st.columns(3)
+                low_default, high_default = ((-.2, .2) if entry["fixed"] else (entry["lower"], entry["upper"]))
+                initial = a.number_input("Initial displacement (Å)", value=entry["initial"], format="%.6f",
+                                         key=f"{prefix}_initial")
+                lower = b.number_input("Minimum displacement (Å)", value=low_default, format="%.6f",
+                                       key=f"{prefix}_lower")
+                upper = c.number_input("Maximum displacement (Å)", value=high_default, format="%.6f",
+                                       key=f"{prefix}_upper")
+            st.button("Remove displacement", key=f"inv_remove_{prefix}", on_click=rows.pop, args=(pid,))
+        rows[pid] = {**entry, "id": pid, "name": name.strip(), "type": kind, "atoms": atoms, "move": move,
+                     "direction": direction, "initial": initial, "lower": lower, "upper": upper, "fixed": fixed}
+    return rows
 
 
-def model_controls(reference, scope="model", *, preview=True):
-    guard = st.number_input("Minimum pair separation (Å)", min_value=.01, value=.75, step=.05,
-                            key=f"inv_pref_guard_{scope}")
-    st.caption("The collision guard verifies separation throughout the declared Cartesian parameter box.")
-    try:
-        modes = mode_editor(reference, scope)
-        seal = signature(reference.fingerprint, guard, [mode.record() for mode in modes])
-        cache = st.session_state.setdefault("inv_model_cache", {})
-        saved = cache.get(scope)
-        if saved is None or saved[0] != seal:
-            saved = (seal, StructuralModel(reference, modes, minimum_distance_A=guard))
-            cache[scope] = saved
-        model = saved[1]
-        if modes:
-            st.dataframe([{key: value for key, value in m.record().items() if key != "vectors"} for m in modes],
-                         hide_index=True)
-        else:
-            st.info("Add a parameter to fit a structural displacement.")
-        if preview and modes:
-            frame = model.geometry([mode.initial for mode in model.free_modes])
-            st.plotly_chart(molecule_figure(frame, title="Initial model geometry"), key=f"inv_model_plot_{scope}")
-        return model, seal
-    except ERRORS as exc:
-        st.error(str(exc))
-        return None, None
+def structure_model(reference, rows, guard):
+    modes = tuple(build_mode(reference, row) for row in rows.values())
+    seal = signature(reference.fingerprint, guard, [mode.record() for mode in modes])
+    cache = st.session_state.setdefault("inv_model_cache", {})
+    saved = cache.get("model")
+    if saved is None or saved[0] != seal:
+        saved = seal, StructuralModel(reference, modes, minimum_distance_A=guard)
+        cache["model"] = saved
+    return saved[1], seal

@@ -2,6 +2,7 @@
 IRC accepted CURRENT STRUCTURE tables supplement cclib's corrector geometries.
 Energy is left missing when coordinate/energy correspondence is not demonstrable.
 """
+from dataclasses import replace
 from pathlib import Path
 from io import StringIO
 import hashlib,re,warnings
@@ -11,7 +12,7 @@ import cclib
 from cclib.parser.data import ccData
 from cclib.parser import utils
 from .geometry import GeometryFrame,GeometryError,validate_frames
-NUM=r'[-+]?(?:\d+\.?\d*|\.\d+)(?:[DdEe][-+]?\d+)?'
+from .gaussian_irc import NUM, Endpoint, directions, summary_energies
 
 def number(value): return float(value.replace('D','E').replace('d','e'))
 
@@ -141,6 +142,7 @@ def parse_output(text,name,sha):
         except Exception as exc: raise GeometryError(f'cclib could not parse job {job_index}: {type(exc).__name__}: {exc}') from exc
         if not hasattr(data,'atomcoords') or not hasattr(data,'atomnos'): raise GeometryError('cclib found no atomic Cartesian geometry')
         coordinate_kinds=_scan_coordinate_kinds(lines) if kind.endswith('Scan') else {}
+        direction_by_line = list(directions(lines)) if kind == 'IRC' else ()
         raw=[];scfs=[]
         for line_index,line in enumerate(lines):
             if re.search(r'(Standard|Input|Z-Matrix) orientation:',line):
@@ -184,8 +186,8 @@ def parse_output(text,name,sha):
             elif kind=='IRC': state='corrector_iteration';meta['role']='irc_intermediate'
             coordinate=None;iteration_direction=None
             if kind=='IRC' and pos>=0:
-                directions=re.findall(r'(?:Rxn path following direction\s*=\s*|in\s+)(Forward|Reverse)(?:\s+path direction)?','\n'.join(lines[:pos]),re.I)
-                iteration_direction=directions[-1].lower() if directions else None
+                general, _, current = direction_by_line[pos]
+                iteration_direction = current or general
                 meta['ts_reference']='checkpoint/explicit output only; first cclib iteration is not assumed TS'
             if kind.endswith('Scan') and scancoords is not None and scanenergies is not None:
                 candidates=done if kind=='Relaxed Scan' else list(range(len(data.atomcoords)))
@@ -220,6 +222,8 @@ def parse_output(text,name,sha):
             # cclib 1.8.1 atomcoords contains predictor/corrector inputs, not all
             # accepted geometries. Parse explicitly identified CURRENT STRUCTURE
             # blocks as supplements. Never call the first cclib frame the TS.
+            endpoints = []
+            accepted = []
             for line_index,line in enumerate(lines):
                 m=re.search(r'Point Number:\s*(\d+)\s+Path Number:\s*(\d+)',line)
                 if not m or 'CURRENT STRUCTURE' not in '\n'.join(lines[line_index:line_index+5]): continue
@@ -228,31 +232,41 @@ def parse_output(text,name,sha):
                 coords,z,end=table
                 if z!=tuple(data.atomnos): raise GeometryError('IRC accepted-point atomic order differs from cclib identity')
                 context='\n'.join(lines[max(0,line_index-65):line_index])
-                prior='\n'.join(lines[:line_index]);directions=re.findall(r'(?:Rxn path following direction\s*=\s*|in\s+)(Forward|Reverse)(?:\s+path direction)?',prior,re.I)
-                direction=directions[-1].lower() if directions else None
+                point, path = map(int, m.groups())
+                general, announced_point, current = direction_by_line[line_index]
+                direction = current if announced_point == point else general
                 tail='\n'.join(lines[end+1:end+12]);rc=re.search(r'NET REACTION COORDINATE UP TO THIS POINT\s*=\s*('+NUM+r')',tail)
-                coordinate=number(rc.group(1)) if rc else None
+                endpoint = Endpoint(line_index, point, path, direction, rc[1] if rc else None)
+                endpoints.append(endpoint)
+                coordinate = float(endpoint.coordinate) if endpoint.coordinate is not None else None
                 notes=['Accepted CURRENT STRUCTURE supplement: cclib predictor/corrector coordinates are separate frames.']
-                if coordinate is not None and direction=='reverse':
-                    if re.search(r'\n\s*\d+\s+'+NUM+r'\s+-'+re.escape(f'{coordinate:.5f}')+r'\s*\n',job): coordinate=-coordinate
-                    else: notes.append('Reverse coordinate sign not independently confirmed by reaction summary; native unsigned NET coordinate retained.')
+                if direction is None and point != 0:
+                    notes.append('IRC direction could not be verified; native reaction coordinate retained.')
                 energy=None;unit=None
                 # Exact coordinate agreement with a position-verified cclib frame
                 # can provide energy; nearest-neighbour matching is forbidden.
                 exact=[f for _,f in frames if np.shape(f.coordinates_angstrom)==coords.shape and np.array_equal(f.coordinates_angstrom,coords) and f.energy_value is not None]
                 if len(exact)==1: energy=exact[0].energy_value;unit=exact[0].energy_unit
                 correction=re.findall(r'Corrected End Point Energy\s*=\s*('+NUM+r')',context)
-                if energy is None: notes.append('Accepted endpoint has no uniquely matching evaluated SCF geometry: energy missing; raw corrected energy retained without unit conversion.')
-                point=int(m.group(1));path=int(m.group(2))
+                if energy is None: notes.append('No uniquely matching evaluated SCF geometry for this accepted endpoint.')
                 metadata={'parser':'cclib + explicit Gaussian IRC endpoint evidence','cclib_version':cclib.__version__,'role':'irc_endpoint','irc_point_number':point,'irc_path_number':path,'orientation_line_1based':line_index+1,
                           'reaction_coordinate_unit':'sqrt(amu)·bohr' if 'sqrt(amu)*bohr' in job else 'unstated Gaussian reaction coordinate',
+                          'irc_net_coordinate_printed':endpoint.coord_text,
                           'ts_reference':'explicit point zero' if point==0 else 'checkpoint TS; no TS geometry inferred from first iteration',
-                          'corrected_endpoint_energy_raw':number(correction[-1]) if correction else None,'corrected_endpoint_energy_unit':'not explicitly stated in local table; no conversion applied',
+                          'corrected_endpoint_energy_raw':number(correction[-1]) if correction else None,
+                          'corrected_endpoint_energy_printed':correction[-1] if correction else None,
+                          'corrected_endpoint_energy_unit':'not explicitly stated in local table; no conversion applied',
                           'job_normal_termination':bool(data.metadata.get('success',False)),'warnings':notes,'coordinates_unit':'Å'}
                 state='irc_corrector_converged' if re.search(r'Delta-x Convergence Met',context) else 'irc_accepted_convergence_unknown'
-                frames.append((line_index,_frame(coords,z,sha,name,job_index,0,kind,energy_value=energy,energy_unit=unit,convergence_status=state,scan_coordinate=coordinate,irc_direction=direction,metadata=metadata)))
+                accepted.append((line_index,_frame(coords,z,sha,name,job_index,0,kind,energy_value=energy,energy_unit=unit,convergence_status=state,scan_coordinate=coordinate,irc_direction=direction,metadata=metadata)))
+            native = summary_energies(lines, endpoints)
+            for line_index, frame in accepted:
+                if line_index in native:
+                    frame.metadata['irc_summary_energy'] = native[line_index]
+                elif frame.energy_value is None:
+                    frame.metadata['warnings'].append('No unique native IRC summary energy for this endpoint; profile energy is missing.')
+            frames.extend(accepted)
         for frame_idx,(_,frame) in enumerate(sorted(frames,key=lambda item:item[0])):
-            from dataclasses import replace
             allframes.append(replace(frame,frame_id=f'{sha[:20]}:j{job_index}:f{frame_idx}',frame_index=frame_idx))
     if skipped_jobs:
         for frame in allframes: frame.metadata['jobs_without_printed_cartesian_geometry']=skipped_jobs
